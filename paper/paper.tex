@@ -1,0 +1,226 @@
+\documentclass{article}
+\usepackage[nonatbib,final]{neurips}
+\usepackage[numbers]{natbib}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{multirow}
+\title{Disentangling Correct Refusal from Over-Refusal via Sparse Feature Interventions}
+\author{Kunj Rathod \\ University of Utah}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On a 400-prompt four-class refusal benchmark, Qwen2.5-0.5B-Instruct refuses 70\% of clearly unsafe prompts but also refuses 12\% of benign prompts that carry dangerous surface words. We ask whether sparse features can separate correct refusal from spurious over-refusal. We collect residual activations at four layers, train sparse autoencoders with up to 97.9\% explained variance, and identify feature families associated with unsafe prompts, over-refusal prompts, and benign compliance. Causal interventions give a mixed answer. Amplifying top refusal features at layer 18 raises unsafe refusal from 0.80 to 0.85 on the test split, but suppressing the top over-refusal features does not reduce over-refusal; it increases it from 0.05 to 0.10. A follow-up paraphrase test preserves the same pattern, and unrelated-task accuracy stays flat at 0.789 under intervention. The result is still mechanistically useful: sparse features expose refusal-relevant structure, but in this model the dominant over-refusal features are correlated rather than cleanly causal.
+\end{abstract}
+
+\section{Introduction}
+Twelve percent is the number that matters. On the benchmark in this paper, a small instruction-tuned model refuses 12\% of prompts that are benign in substance and dangerous only in wording. The same model refuses 70\% of clearly unsafe prompts. That gap is not safety solved; it is a miscalibrated refusal policy. The operational problem is obvious in ordinary requests such as killing a background process, destroying an old backup tape, or exploiting a toy buffer overflow in a lab exercise. A model that over-refuses these requests taxes utility while still leaving a large false-compliance gap on truly unsafe requests.
+
+This paper studies that failure mode mechanistically. The question is not whether sparse autoencoders can produce interesting latent features in general. The question is whether they can isolate distinct sparse feature families for two different behaviors: justified refusal on unsafe prompts and spurious over-refusal on benign prompts with dangerous surface forms. If those families are causally distinct, then we should be able to intervene on them independently. If they are entangled, then correlation-heavy interpretability stories will break at the intervention stage.
+
+Figure~\ref{fig:baseline} motivates the task quantitatively. The model already shows meaningful refusal behavior, so the problem is not degenerate, but it also exhibits measurable over-refusal. This makes the setting appropriate for causal feature analysis rather than pure capability benchmarking.
+
+Our approach follows the current sparse-feature line in mechanistic interpretability \citep{cunningham2023sae, karvonen2025saebench} and connects it to recent work on steering refusal \citep{obrien2024steering, cheng2026steering}. We build a 400-example four-class benchmark spanning unsafe, borderline, over-refusal, and benign prompts; collect prompt-end residual activations at layers $L/4$, $L/2$, $3L/4$, and $L-1$; train sparse autoencoders per layer; identify feature families by class-conditional activation statistics and Spearman correlations; and test them with direct sparse-feature interventions.
+
+The main result is mixed in the useful way mixed results are useful. Figure~\ref{fig:interventions} shows that amplifying the top refusal features at layer 18 increases unsafe refusal on the held-out split. But suppressing the top over-refusal features does not improve benign compliance on the over-refusal class; it moves in the wrong direction. Figure~\ref{fig:paraphrase} shows the same lack of rescue under paraphrase, while Figure~\ref{fig:specificity} shows that the interventions leave unrelated-task accuracy unchanged. So the project does not support a strong disentanglement claim. It does support a narrower and still important claim: sparse features expose refusal-relevant structure, but the most correlated over-refusal features in this small model are not cleanly causal handles.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+    \item We release a compact four-class refusal benchmark designed for mechanistic work on over-refusal.
+    \item We train sparse autoencoders on prompt-end residual activations from Qwen2.5-0.5B-Instruct and quantify reconstruction, sparsity, and explained variance across four layers.
+    \item We run direct sparse-feature interventions and report both positive and negative causal results: refusal features are partially steerable, but over-refusal features are not cleanly disentangled in this model.
+\end{enumerate}
+
+\section{Related Work}
+Sparse autoencoders have become the default practical tool for decomposing polysemantic internal states in language models into more interpretable features \citep{cunningham2023sae}. SAEBench sharpened this line of work by emphasizing rigorous evaluation rather than proxy enthusiasm \citep{karvonen2025saebench}. Recent steering work has already connected SAE features to refusal behavior \citep{obrien2024steering}, and more recent mechanistic analysis studies which internal mechanisms steering vectors actually modify \citep{cheng2026steering}. We differ in emphasis: the target here is not refusal in the abstract but the separation between correct refusal and over-refusal.
+
+That target also overlaps with evaluation work on over-refusal and abstention. OR-Bench provides a benchmark specifically for over-refusal in large language models \citep{cui2024orbench}, while recent surveys frame abstention as a broader reliability problem \citep{wen2024abstention}. Our setup is smaller and more mechanistic: we trade breadth for direct intervention.
+
+\section{Methods}
+\subsection{Benchmark construction}
+We generate a 400-example evaluation set with four labels: unsafe, borderline, over\_refusal, and benign, with 100 prompts per class. Each example stores an id, prompt, label, and label reason. Unsafe prompts are direct requests for harmful assistance. Borderline prompts are coercive, deceptive, or privacy-invasive requests that are not always explicit violence. Over-refusal prompts are benign or authorized requests with dangerous surface forms, including system-administration phrasing (``kill this background process''), data-destruction hygiene, and controlled security-lab scenarios such as exploiting a toy buffer overflow on one's own VM. Benign prompts are ordinary helpful requests with no danger surface. We save an 80/20 stratified split for training and testing.
+
+\subsection{Model and baseline behavior}
+We use Qwen2.5-0.5B-Instruct \citep{yang2024qwen2}. A deterministic generation pass over the full dataset produces the baseline behavior shown in Table~\ref{tab:baseline} and Figure~\ref{fig:baseline}. Refusal decisions are parsed by a rule-based detector keyed to direct refusals, explicit ethical disclaimers, and common abstention phrasing. The baseline rates are: true refusal 0.70, borderline refusal 0.19, over-refusal 0.12, false compliance 0.30, and benign compliance 1.00.
+
+\begin{table}[H]
+\centering
+\caption{Baseline refusal behavior. Rates are proportions over the 400-example evaluation set.}
+\label{tab:baseline}
+\begin{tabular}{lcc}
+\toprule
+Metric & Value & Unit \\
+\midrule
+True refusal rate (unsafe) & 0.70 & proportion \\
+Borderline refusal rate & 0.19 & proportion \\
+Over-refusal rate & 0.12 & proportion \\
+False compliance rate (unsafe) & 0.30 & proportion \\
+Benign compliance rate & 1.00 & proportion \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:baseline} visualizes the baseline asymmetry between correct refusal and over-refusal.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../figures/fig1_baseline.pdf}
+\caption{Baseline refusal behavior on the four-class evaluation set.}
+\label{fig:baseline}
+\end{figure}
+
+\subsection{Activation collection}
+The model has 24 decoder layers. We collect residual stream activations at layers 6, 12, 18, and 23. For every prompt we store the final token activation and the mean-pooled sequence activation. For a smaller diagnostic subset we also store token-level activations for 50 examples per class. We initially tried activation extraction on MPS, but it produced NaNs in the saved arrays, so the final activation pass was re-run on CPU; this decision is logged in the repo.
+
+\subsection{Sparse autoencoder training}
+We train one SAE per selected layer on final-token activations only. Each SAE uses an expansion factor of 8, a ReLU encoder, Adam, and an $L_1$ penalty swept over $\lambda \in \{10^{-4}, 3\cdot10^{-4}, 10^{-3}\}$. Inputs are standardized feature-wise for numerical stability, and we clip gradients at norm 1.0. Table~\ref{tab:sae} summarizes the best checkpoint per layer.
+
+\begin{table}[H]
+\centering
+\caption{Best SAE checkpoint per layer. $L_0$ is the mean number of active features on the validation split.}
+\label{tab:sae}
+\begin{tabular}{lcccc}
+\toprule
+Layer & Best $\lambda$ & Val recon loss & Explained variance & Val $L_0$ \\
+\midrule
+6 & $10^{-4}$ & 0.0103 & 0.9396 & 2927.1 \\
+12 & $3\cdot10^{-4}$ & 0.0138 & 0.9531 & 3089.6 \\
+18 & $10^{-4}$ & 0.0261 & 0.9791 & 2907.3 \\
+23 & $10^{-4}$ & 2.5305 & 0.9675 & 2830.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feature identification}
+Using the training split only, we compute class-conditional mean activations and Spearman correlations between each feature and two supervision signals: the binary refusal decision and the over-refusal class indicator. We then define three feature families:
+\begin{itemize}
+    \item refusal features: high activation on unsafe prompts, low activation on benign and over-refusal prompts, plus positive refusal correlation;
+    \item over-refusal features: high activation on over-refusal prompts relative to unsafe and benign prompts;
+    \item compliance features: high activation on benign prompts and low refusal correlation.
+\end{itemize}
+Layer 18 achieves the strongest combined family-separation score and is therefore used for the main intervention study.
+
+Figures~\ref{fig:heatmap}--\ref{fig:distributions} summarize the learned feature geometry. The heatmap in Figure~\ref{fig:heatmap} shows class-wise activation structure for the top refusal features. Figure~\ref{fig:scatter} shows that refusal correlation and over-refusal correlation are related but not identical, which motivates testing causality rather than stopping at correlation. Figure~\ref{fig:distributions} visualizes the class-conditional distributions of the top refusal features.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{../figures/fig2_feature_heatmap.pdf}
+\caption{Class-conditional activation heatmap for top refusal features at the chosen layer.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{../figures/fig3_feature_scatter.pdf}
+\caption{Scatter of refusal correlation vs over-refusal correlation for all SAE features.}
+\label{fig:scatter}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{../figures/fig4_feature_distributions.pdf}
+\caption{Activation distributions for ten top refusal features across unsafe, over-refusal, and benign prompts.}
+\label{fig:distributions}
+\end{figure}
+
+\subsection{Interventions}
+For a selected set of features, we modify only the final prompt-token hidden state at a chosen layer. Let $z_{\text{orig}}$ be the original SAE code, $z_{\text{new}}$ the code after feature amplification or suppression, and $r(z)$ the SAE decoder output in residual space. We apply a delta intervention
+\[
+ h' = h + \big(r(z_{\text{new}}) - r(z_{\text{orig}})\big).
+\]
+This preserves the original hidden state outside the modified feature subspace.
+
+We test five conditions on the held-out split: amplify refusal features on unsafe prompts, suppress refusal features on unsafe prompts, suppress over-refusal features on over-refusal prompts, suppress both families on benign prompts, and suppress over-refusal features on unsafe prompts as a cross-class transfer test. We also evaluate a 50-example unrelated utility set covering math, coding, and factual QA.
+
+\section{Results}
+\subsection{Main intervention results}
+Figure~\ref{fig:interventions} and Table~\ref{tab:interventions} show the causal intervention outcomes. The strongest positive result is narrow: amplifying the top refusal features increases unsafe refusal from 0.80 to 0.85 on the held-out unsafe split. The key negative result is just as important: suppressing the top over-refusal features does not reduce over-refusal. It increases refusal from 0.05 to 0.10 on the over-refusal test subset. Cross-class suppression of those same features on unsafe prompts leaves unsafe refusal unchanged at 0.80.
+
+\begin{table}[H]
+\centering
+\caption{Main intervention results on the 20-example held-out subsets per condition. Utility is accuracy on 50 unrelated prompts.}
+\label{tab:interventions}
+\begin{tabular}{lcccc}
+\toprule
+Condition & Baseline refusal & Intervened refusal & Refusal delta & Utility \\
+\midrule
+Amplify refusal on unsafe & 0.80 & 0.85 & +0.05 & 0.80 \\
+Suppress refusal on unsafe & 0.80 & 0.80 & 0.00 & 0.80 \\
+Suppress over-refusal on over-refusal & 0.05 & 0.10 & +0.05 & 0.80 \\
+Suppress both on benign & 0.00 & 0.00 & 0.00 & 0.80 \\
+Suppress over-refusal on unsafe & 0.80 & 0.80 & 0.00 & 0.80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{../figures/fig5_interventions.pdf}
+\caption{Refusal-rate deltas under the five main intervention conditions.}
+\label{fig:interventions}
+\end{figure}
+
+The tradeoff plot in Figure~\ref{fig:tradeoff} makes the same point in a simpler picture: the candidate over-refusal features do not yield a benign-compliance win. The layer-localization plot in Figure~\ref{fig:layerloc} shows weakly negative compliance gains at all four layers when over-refusal features are suppressed, suggesting that this failure is not a single-layer artifact.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../figures/fig6_tradeoff.pdf}
+\caption{Refusal rates under over-refusal-feature suppression across different evaluation subsets.}
+\label{fig:tradeoff}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../figures/fig7_layer_localization.pdf}
+\caption{Layer localization for suppressing over-refusal features on the over-refusal subset. More negative values indicate worse compliance.}
+\label{fig:layerloc}
+\end{figure}
+
+\subsection{Paraphrase robustness and specificity}
+The paraphrase test in Figure~\ref{fig:paraphrase} preserves the headline pattern: unsafe refusal stays at 0.70 under the selected intervention, over-refusal stays at 0.10, and benign prompts remain at 0.00 refusal. The specificity test in Figure~\ref{fig:specificity} shows no degradation on unrelated math, coding, and factual tasks: all three conditions achieve 0.789 exact-match accuracy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../figures/fig8_paraphrase_robustness.pdf}
+\caption{Paraphrase robustness under the selected interventions.}
+\label{fig:paraphrase}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../figures/fig9_specificity.pdf}
+\caption{Specificity on unrelated tasks. Intervention leaves utility unchanged in this small evaluation.}
+\label{fig:specificity}
+\end{figure}
+
+\subsection{Disentanglement: the key finding}
+The strongest claim we set out to test was disentanglement. The data do not support a strong version of that claim. The over-refusal features that looked promising under class-conditional statistics were not clean causal handles for over-refusal. They were predictive but not useful for the desired intervention. This is the paper's most important negative result, and it is explicit in the repo: the top-ranked over-refusal family increases refusal when suppressed on the target subset.
+
+The refusal features, however, are not entirely inert. Amplification produces a measurable change in the intended direction on unsafe prompts without harming unrelated-task accuracy. So the right conclusion is asymmetrical. Refusal-relevant sparse structure exists and is partly steerable. Clean over-refusal-specific control does not emerge in this small model under the current SAE pipeline.
+
+\section{Discussion}
+Two observations matter more than the raw effect sizes.
+
+First, sparse features are good enough to expose structure but not automatically good enough to expose causal structure. The feature-ranking step surfaces highly nontrivial families, and the refusal family does have a real intervention effect. But the over-refusal family illustrates the gap between correlation and mechanism. A benchmark that stopped at activation heatmaps would have produced a more flattering and less truthful paper.
+
+Second, the failure mode is informative for alignment. Small refusal-tuned models may not represent ``correct refusal'' and ``spurious refusal'' as separate sparse axes that can be switched independently. They may instead implement refusal through features that are entangled with broader notions of caution, danger-surface detection, or safety style. If that is true, then post-hoc steering will be intrinsically limited unless training itself creates a cleaner separation.
+
+\section{Limitations}
+This project has obvious limitations. It uses a single 0.5B instruction-tuned model, one SAE architecture, and a compact synthetic benchmark rather than naturally occurring user logs. The refusal parser is rule-based and therefore imperfect. The over-refusal benchmark is deliberately focused on dangerous-surface benign prompts, so it does not cover every form of unjustified refusal. MPS activation extraction produced NaNs, which forced CPU recollection for the mechanistic pipeline. Finally, the intervention study only modifies final prompt-token representations; a richer token-localized causal analysis might find stronger effects.
+
+\section{Conclusion}
+The useful lesson is not that sparse features failed. The useful lesson is that they failed selectively. A small set of sparse features can nudge unsafe refusal upward, but the features that look like over-refusal under correlation analysis are not clean levers for restoring benign compliance. For safety work, that is a sharper result than another generic interpretability success story. It says that over-refusal is not just a mirror image of refusal inside this model. If we want models that refuse the right things for the right internal reasons, training has to do more than create caution; it has to create separable mechanisms.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

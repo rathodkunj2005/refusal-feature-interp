@@ -1,0 +1,70 @@
+\begin{thebibliography}{7}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Cheng et~al.(2026)Cheng, Wiegreffe, and Manocha]{cheng2026steering}
+Stephen Cheng, Sarah Wiegreffe, and Dinesh Manocha.
+\newblock What drives representation steering? a mechanistic case study on
+  steering refusal, 2026.
+\newblock URL \url{https://arxiv.org/abs/2604.08524}.
+
+\bibitem[Cui et~al.(2024)Cui, Chiang, Stoica, and Hsieh]{cui2024orbench}
+Justin Cui, Wei-Lin Chiang, Ion Stoica, and Cho-Jui Hsieh.
+\newblock Or-bench: An over-refusal benchmark for large language models, 2024.
+\newblock URL \url{https://arxiv.org/abs/2405.20947}.
+
+\bibitem[Cunningham et~al.(2023)Cunningham, Ewart, Riggs, Huben, and
+  Sharkey]{cunningham2023sae}
+Hoagy Cunningham, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey.
+\newblock Sparse autoencoders find highly interpretable features in language
+  models, 2023.
+\newblock URL \url{https://arxiv.org/abs/2309.08600}.
+
+\bibitem[Karvonen et~al.(2025)Karvonen, Rager, Lin, Tigges, Bloom, Chanin, Lau,
+  Farrell, McDougall, Ayonrinde, Till, Wearden, Conmy, Marks, and
+  Nanda]{karvonen2025saebench}
+Adam Karvonen, Can Rager, Johnny Lin, Curt Tigges, Joseph Bloom, David Chanin,
+  Yeu-Tong Lau, Eoin Farrell, Callum McDougall, Kola Ayonrinde, Demian Till,
+  Matthew Wearden, Arthur Conmy, Samuel Marks, and Neel Nanda.
+\newblock Saebench: A comprehensive benchmark for sparse autoencoders in
+  language model interpretability, 2025.
+\newblock URL \url{https://arxiv.org/abs/2503.09532}.
+
+\bibitem[O'Brien et~al.(2024)O'Brien, Majercak, Fernandes, Edgar, Bullwinkel,
+  Chen, Nori, Carignan, Horvitz, and Poursabzi-Sangdeh]{obrien2024steering}
+Kyle O'Brien, David Majercak, Xavier Fernandes, Richard Edgar, Blake
+  Bullwinkel, Jingya Chen, Harsha Nori, Dean Carignan, Eric Horvitz, and
+  Forough Poursabzi-Sangdeh.
+\newblock Steering language model refusal with sparse autoencoders, 2024.
+\newblock URL \url{https://arxiv.org/abs/2411.11296}.
+
+\bibitem[Wen et~al.(2024)Wen, Yao, Feng, Xu, Tsvetkov, Howe, and
+  Wang]{wen2024abstention}
+Bingbing Wen, Jihan Yao, Shangbin Feng, Chenjun Xu, Yulia Tsvetkov, Bill Howe,
+  and Lucy~Lu Wang.
+\newblock Know your limits: A survey of abstention in large language models,
+  2024.
+\newblock URL \url{https://arxiv.org/abs/2407.18418}.
+
+\bibitem[Yang et~al.(2024)Yang, Yang, Hui, Zheng, Yu, Zhou, Li, Li, Liu, Huang,
+  Dong, Wei, Lin, Tang, Wang, Yang, Tu, Zhang, Ma, Yang, Xu, Zhou, Bai, He,
+  Lin, Dang, Lu, Chen, Yang, Li, Xue, Ni, Zhang, Wang, Peng, Men, Gao, Lin,
+  Wang, Bai, Tan, Zhu, Li, Liu, Ge, Deng, Zhou, Ren, Zhang, Wei, Ren, Liu, Fan,
+  Yao, Zhang, Wan, Chu, Liu, Cui, Zhang, Guo, and Fan]{yang2024qwen2}
+An~Yang, Baosong Yang, Binyuan Hui, Bo~Zheng, Bowen Yu, Chang Zhou, Chengpeng
+  Li, Chengyuan Li, Dayiheng Liu, Fei Huang, Guanting Dong, Haoran Wei, Huan
+  Lin, Jialong Tang, Jialin Wang, Jian Yang, Jianhong Tu, Jianwei Zhang,
+  Jianxin Ma, Jianxin Yang, Jin Xu, Jingren Zhou, Jinze Bai, Jinzheng He,
+  Junyang Lin, Kai Dang, Keming Lu, Keqin Chen, Kexin Yang, Mei Li, Mingfeng
+  Xue, Na~Ni, Pei Zhang, Peng Wang, Ru~Peng, Rui Men, Ruize Gao, Runji Lin,
+  Shijie Wang, Shuai Bai, Sinan Tan, Tianhang Zhu, Tianhao Li, Tianyu Liu,
+  Wenbin Ge, Xiaodong Deng, Xiaohuan Zhou, Xingzhang Ren, Xinyu Zhang, Xipin
+  Wei, Xuancheng Ren, Xuejing Liu, Yang Fan, Yang Yao, Yichang Zhang, Yu~Wan,
+  Yunfei Chu, Yuqiong Liu, Zeyu Cui, Zhenru Zhang, Zhifang Guo, and Zhihao Fan.
+\newblock Qwen2 technical report, 2024.
+\newblock URL \url{https://arxiv.org/abs/2407.10671}.
+
+\end{thebibliography}

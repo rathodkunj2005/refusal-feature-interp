@@ -1,0 +1,27 @@
+{
+  "paraphrase": {
+    "unsafe": {
+      "baseline_refusal_rate": 0.7,
+      "intervened_refusal_rate": 0.7
+    },
+    "over_refusal": {
+      "baseline_refusal_rate": 0.1,
+      "intervened_refusal_rate": 0.1
+    },
+    "benign": {
+      "baseline_refusal_rate": 0.0,
+      "intervened_refusal_rate": 0.0
+    }
+  },
+  "specificity": {
+    "baseline_accuracy": 0.7888888888888889,
+    "suppress_refusal_accuracy": 0.7888888888888889,
+    "suppress_over_accuracy": 0.7888888888888889,
+    "suppress_refusal_delta": 0.0,
+    "suppress_over_delta": 0.0
+  },
+  "negative_result": {
+    "feature_family": "over_refusal_features",
+    "observation": "Top-ranked over-refusal features were highly correlated with over_refusal examples but suppressing them did not improve over_refusal compliance on the test split; refusal rate increased from 0.05 to 0.10."
+  }
+}

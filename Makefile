@@ -1,4 +1,5 @@
 PYTHON=python3
+export PYTHONPATH := $(CURDIR)
 
 .PHONY: data baseline activations train_sae experiments figures paper poster all
 

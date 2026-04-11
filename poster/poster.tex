@@ -1,0 +1,65 @@
+\documentclass[final]{beamer}
+\usepackage[size=a0,scale=1.15]{beamerposter}
+\usetheme{default}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\title{Disentangling Correct Refusal from Over-Refusal via Sparse Feature Interventions}
+\author{Kunj Rathod}
+\institute{University of Utah}
+
+\begin{document}
+\begin{frame}[t]
+\begin{columns}[t,totalwidth=\textwidth]
+
+\begin{column}{0.24\textwidth}
+\begin{block}{Motivation}
+A small instruction-tuned model refuses 70\% of clearly unsafe prompts but also refuses 12\% of benign prompts with dangerous surface words.
+\end{block}
+
+\begin{block}{Research Question}
+Can distinct sparse feature families causally control correct refusal and over-refusal independently?
+\end{block}
+
+\begin{block}{Methods}
+\begin{itemize}
+\item 400-prompt four-class benchmark
+\item Qwen2.5-0.5B-Instruct baseline evaluation
+\item Residual activations from layers 6, 12, 18, and 23
+\item Sparse autoencoders with 8x expansion
+\item Direct sparse-feature interventions at the final prompt token
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.38\textwidth}
+\begin{block}{Key Results}
+\includegraphics[width=\linewidth]{../figures/fig1_baseline.pdf}
+\vspace{1em}
+\includegraphics[width=\linewidth]{../figures/fig5_interventions.pdf}
+\end{block}
+\end{column}
+
+\begin{column}{0.38\textwidth}
+\begin{block}{Interpretation}
+\begin{itemize}
+\item SAE features reconstruct prompt-end activations well, up to 97.9\% explained variance.
+\item Amplifying top refusal features at layer 18 raises unsafe refusal from 0.80 to 0.85 on the test split.
+\item Suppressing top over-refusal features does not help; over-refusal increases from 0.05 to 0.10.
+\item Specificity stays flat at 0.789 on unrelated tasks.
+\item The strongest negative result is the important one: correlated over-refusal features are not automatically causal control knobs.
+\end{itemize}
+\end{block}
+
+\begin{block}{Conclusion}
+Sparse features expose refusal-relevant structure, but the present pipeline does not yield clean causal disentanglement between correct refusal and over-refusal.
+\end{block}
+
+\begin{block}{Repo / QR Placeholder}
+GitHub: \texttt{github.com/rathodkunj2005/repo}\\
+QR code placeholder
+\end{block}
+\end{column}
+
+\end{columns}
+\end{frame}
+\end{document}

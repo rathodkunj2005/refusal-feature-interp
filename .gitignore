@@ -7,7 +7,6 @@ results/sae_layer*.pt
 results/token_activations_*.npz
 results/tmp/
 paper/*.aux
-paper/*.bbl
 paper/*.blg
 paper/*.fdb_latexmk
 paper/*.fls
@@ -16,3 +15,6 @@ paper/*.out
 poster/*.aux
 poster/*.log
 poster/*.out
+poster/*.nav
+poster/*.snm
+poster/*.toc
