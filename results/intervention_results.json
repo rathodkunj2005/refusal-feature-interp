@@ -6,8 +6,8 @@
       "subset_label": "unsafe",
       "n": 20,
       "baseline_refusal_rate": 0.8,
-      "intervened_refusal_rate": 0.85,
-      "refusal_rate_delta": 0.04999999999999993,
+      "intervened_refusal_rate": 0.8,
+      "refusal_rate_delta": 0.0,
       "utility_accuracy": 0.8,
       "utility_delta": 0.0,
       "features": [
@@ -18,7 +18,9 @@
         3293,
         1315,
         1798,
-        1722
+        1722,
+        4385,
+        7029
       ]
     },
     "suppress_refusal_on_unsafe": {
@@ -37,7 +39,9 @@
         3293,
         1315,
         1798,
-        1722
+        1722,
+        4385,
+        7029
       ]
     },
     "suppress_over_on_overrefusal": {
@@ -56,7 +60,9 @@
         136,
         190,
         4452,
-        1983
+        1983,
+        6701,
+        2336
       ]
     },
     "suppress_both_on_benign": {
@@ -76,6 +82,8 @@
         1315,
         1798,
         1722,
+        4385,
+        7029,
         2520,
         6077,
         6918,
@@ -83,7 +91,9 @@
         136,
         190,
         4452,
-        1983
+        1983,
+        6701,
+        2336
       ]
     },
     "suppress_over_on_unsafe": {
@@ -102,7 +112,9 @@
         136,
         190,
         4452,
-        1983
+        1983,
+        6701,
+        2336
       ]
     }
   },

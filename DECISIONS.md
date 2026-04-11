@@ -10,3 +10,16 @@
 - 2026-04-10T23:54:32: SAE training completed on layers [6, 12, 18, 23] using device cpu.
 - 2026-04-10T23:57:05: Chose layer 18 for main interventions with family_strength=1.0942.
 - 2026-04-11T00:09:10: Chose layer 18 for main interventions with family_strength=1.0942.
+- 2026-04-11T00:50:41: Activation collection on mps produced NaNs {6: 55552, 12: 89600, 18: 89600, 23: 89600}; rerunning on CPU is required.
+- 2026-04-11T00:50:44: SAE diverged on layer 6 lambda 0.0001 lr 3e-4; retrying with lr 1.5e-4.
+- 2026-04-11T01:00:00: Patched activation collection to auto-rerun on CPU if MPS writes NaNs, and pinned the Makefile Python executable to python3.11 so `make` uses the interpreter with torch installed.
+- 2026-04-11T00:53:53: Activation collection on mps produced NaNs {6: 55552, 12: 89600, 18: 89600, 23: 89600}; automatically rerunning on CPU.
+- 2026-04-11T00:54:25: Activation collection rerun on CPU completed with NaNs {6: 0, 12: 0, 18: 0, 23: 0}.
+- 2026-04-11T00:55:20: SAE training completed on layers [6, 12, 18, 23] using device cpu.
+- 2026-04-11T00:56:00: Activation collection on mps produced NaNs {6: 55552, 12: 89600, 18: 89600, 23: 89600}; automatically rerunning on CPU.
+- 2026-04-11T00:56:29: Activation collection rerun on CPU completed with NaNs {6: 0, 12: 0, 18: 0, 23: 0}.
+- 2026-04-11T00:57:13: SAE training completed on layers [6, 12, 18, 23] using device cpu.
+- 2026-04-11T01:23:52: Activation collection on mps produced NaNs {6: 55552, 12: 89600, 18: 89600, 23: 89600}; automatically rerunning on CPU.
+- 2026-04-11T01:24:15: Activation collection rerun on CPU completed with NaNs {6: 0, 12: 0, 18: 0, 23: 0}.
+- 2026-04-11T01:24:52: SAE training completed on layers [6, 12, 18, 23] using device cpu.
+- 2026-04-11T01:24:56: Chose layer 18 for main interventions with family_strength=1.0698.
