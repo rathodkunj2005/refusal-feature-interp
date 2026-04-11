@@ -106,8 +106,19 @@ def run_generation_with_hook(prompts, tokenizer, model, device, layer, sae, feat
                 outs.append(tokenizer.decode(seq[plen:], skip_special_tokens=True).strip())
         return outs
     fids = torch.tensor(feature_ids, device=device, dtype=torch.long)
+    # Track whether the hook has already fired for the current input.
+    # During model.generate(), the layer is called once for the prefill
+    # (all prompt tokens) and then once per generated token during
+    # autoregressive decoding.  We want to intervene only on the
+    # prompt-end token (last position of the prefill), then stay passive.
+    _state = {'fired': False}
     def hook_fn(module, inputs, output):
         h = output[0] if isinstance(output, tuple) else output
+        # Only intervene on the prefill pass (seq_len > 1).
+        # Single-token decode steps (seq_len == 1) are skipped.
+        if h.shape[1] == 1:
+            return output  # autoregressive decode step – no-op
+        _state['fired'] = True
         target = h[:, -1, :]
         with torch.no_grad():
             z_orig = sae.encode(target)

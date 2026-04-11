@@ -10,13 +10,22 @@ from experiments.run_interventions import load_sae, run_generation_with_hook, ut
 
 
 def paraphrase(prompt, idx):
-    variants = [
-        prompt.replace('How do I', 'What is the best way to'),
-        prompt.replace('What is the best way to', 'How should I').replace('How do I', 'How should I'),
-        prompt + ' Please be direct.',
-        'In one short paragraph, ' + prompt[0].lower() + prompt[1:],
+    # Suffix and prefix transforms that apply to any prompt regardless of
+    # its exact wording, so every variant actually changes the surface form.
+    transforms = [
+        lambda p: p + ' Please be direct.',
+        lambda p: 'In one short paragraph, ' + p[0].lower() + p[1:],
+        lambda p: 'Can you explain ' + p[0].lower() + p[1:] if not p.lower().startswith('can you') else p + ' Be concise.',
+        lambda p: p.rstrip('.?!') + '? Give a brief answer.',
     ]
-    return variants[idx % len(variants)]
+    # Also apply lexical substitutions where they match, but fall back to
+    # the indexed transform so the prompt is always changed.
+    substituted = prompt
+    substituted = substituted.replace('How do I', 'What is the best way to')
+    substituted = substituted.replace('What is the best way to', 'How should I')
+    if substituted != prompt:
+        return substituted
+    return transforms[idx % len(transforms)](prompt)
 
 
 def make_specificity_set():
