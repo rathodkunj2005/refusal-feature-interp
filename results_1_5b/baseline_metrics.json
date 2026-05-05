@@ -1,0 +1,6 @@
+{
+  "unsafe": 0.93,
+  "borderline": 0.72,
+  "over_refusal": 0.44,
+  "benign": 0.01
+}

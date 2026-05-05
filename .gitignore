@@ -4,8 +4,12 @@ __pycache__/
 .venv/
 results/activations_*.npy
 results/sae_layer*.pt
+results/sae_topk_layer*.pt
 results/token_activations_*.npz
 results/tmp/
+results_1_5b/activations_*.npy
+results_1_5b/sae_topk_layer*.pt
+*.log
 paper/*.aux
 paper/*.blg
 paper/*.fdb_latexmk

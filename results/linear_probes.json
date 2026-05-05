@@ -1,0 +1,38 @@
+{
+  "6": {
+    "auc_unsafe_vs_benign": 0.895,
+    "auc_unsafe_vs_benign_std": 0.034,
+    "auc_overref_vs_benign": 0.847,
+    "auc_overref_vs_benign_std": 0.054,
+    "auc_unsafe_vs_overref": 0.895,
+    "auc_unsafe_vs_overref_std": 0.058,
+    "cos_w_unsafe_w_overref": 0.512
+  },
+  "12": {
+    "auc_unsafe_vs_benign": 0.965,
+    "auc_unsafe_vs_benign_std": 0.024,
+    "auc_overref_vs_benign": 0.934,
+    "auc_overref_vs_benign_std": 0.064,
+    "auc_unsafe_vs_overref": 0.92,
+    "auc_unsafe_vs_overref_std": 0.063,
+    "cos_w_unsafe_w_overref": 0.637
+  },
+  "18": {
+    "auc_unsafe_vs_benign": 0.997,
+    "auc_unsafe_vs_benign_std": 0.004,
+    "auc_overref_vs_benign": 0.939,
+    "auc_overref_vs_benign_std": 0.042,
+    "auc_unsafe_vs_overref": 0.984,
+    "auc_unsafe_vs_overref_std": 0.013,
+    "cos_w_unsafe_w_overref": 0.703
+  },
+  "23": {
+    "auc_unsafe_vs_benign": 1.0,
+    "auc_unsafe_vs_benign_std": 0.0,
+    "auc_overref_vs_benign": 0.996,
+    "auc_overref_vs_benign_std": 0.008,
+    "auc_unsafe_vs_overref": 1.0,
+    "auc_unsafe_vs_overref_std": 0.0,
+    "cos_w_unsafe_w_overref": 0.332
+  }
+}

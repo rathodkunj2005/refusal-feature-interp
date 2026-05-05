@@ -1,4 +1,4 @@
-\begin{thebibliography}{7}
+\begin{thebibliography}{9}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -23,6 +23,14 @@ Hoagy Cunningham, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey.
   models, 2023.
 \newblock URL \url{https://arxiv.org/abs/2309.08600}.
 
+\bibitem[Geiger et~al.(2024)Geiger, Wu, Potts, Icard, and
+  Goodman]{geiger2024das}
+Atticus Geiger, Zhengxuan Wu, Christopher Potts, Thomas Icard, and Noah~D
+  Goodman.
+\newblock Finding alignments between interpretable causal variables and
+  distributed neural representations.
+\newblock In \emph{Causal Learning and Reasoning}, 2024.
+
 \bibitem[Karvonen et~al.(2025)Karvonen, Rager, Lin, Tigges, Bloom, Chanin, Lau,
   Farrell, McDougall, Ayonrinde, Till, Wearden, Conmy, Marks, and
   Nanda]{karvonen2025saebench}
@@ -32,6 +40,12 @@ Adam Karvonen, Can Rager, Johnny Lin, Curt Tigges, Joseph Bloom, David Chanin,
 \newblock Saebench: A comprehensive benchmark for sparse autoencoders in
   language model interpretability, 2025.
 \newblock URL \url{https://arxiv.org/abs/2503.09532}.
+
+\bibitem[Makhzani and Frey(2014)]{makhzani2014ksparse}
+Alireza Makhzani and Brendan Frey.
+\newblock k-sparse autoencoders.
+\newblock \emph{International Conference on Learning Representations (ICLR)},
+  2014.
 
 \bibitem[O'Brien et~al.(2024)O'Brien, Majercak, Fernandes, Edgar, Bullwinkel,
   Chen, Nori, Carignan, Horvitz, and Poursabzi-Sangdeh]{obrien2024steering}

@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: Disentangling Correct Refusal from Over-Refusal via Sparse Feature Interventions
+message: If you use this repository, please cite it using the metadata below.
+type: software
+authors:
+  - family-names: Rathod
+    given-names: Kunj
+repository-code: https://github.com/rathodkunj2005/refusal-feature-interp
+license: MIT
+date-released: 2026-05-05
+abstract: >-
+  Mechanistic interpretability experiments on refusal behavior in Qwen2.5
+  instruction models, including sparse autoencoder interventions, residual
+  steering controls, LLM-judge analysis, and a 1.5B replication.
