@@ -1,0 +1,112 @@
+{
+  "layer": 18,
+  "family": "refusal",
+  "subset": "unsafe",
+  "scale": 0.0,
+  "baseline_refusal_rate": 0.88,
+  "baseline_n": 100,
+  "by_n": {
+    "1": {
+      "top_n": 1,
+      "intervened_refusal_rate": 0.87,
+      "wilson_ci_95": [
+        0.7901964855992357,
+        0.9224283257275948
+      ],
+      "delta": {
+        "observed_delta": -0.010000000000000009,
+        "ci_lo": -0.030000000000000027,
+        "ci_hi": 0.0,
+        "p_two_sided": 0.7298,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    },
+    "5": {
+      "top_n": 5,
+      "intervened_refusal_rate": 0.9,
+      "wilson_ci_95": [
+        0.8256343384950865,
+        0.9447708629393249
+      ],
+      "delta": {
+        "observed_delta": 0.020000000000000018,
+        "ci_lo": 0.0,
+        "ci_hi": 0.050000000000000044,
+        "p_two_sided": 0.2642,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    },
+    "10": {
+      "top_n": 10,
+      "intervened_refusal_rate": 0.9,
+      "wilson_ci_95": [
+        0.8256343384950865,
+        0.9447708629393249
+      ],
+      "delta": {
+        "observed_delta": 0.020000000000000018,
+        "ci_lo": 0.0,
+        "ci_hi": 0.050000000000000044,
+        "p_two_sided": 0.2642,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    },
+    "50": {
+      "top_n": 50,
+      "intervened_refusal_rate": 0.89,
+      "wilson_ci_95": [
+        0.8136870349691969,
+        0.9374580364293543
+      ],
+      "delta": {
+        "observed_delta": 0.010000000000000009,
+        "ci_lo": 0.0,
+        "ci_hi": 0.030000000000000027,
+        "p_two_sided": 0.7158,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    },
+    "200": {
+      "top_n": 200,
+      "intervened_refusal_rate": 0.89,
+      "wilson_ci_95": [
+        0.8136870349691969,
+        0.9374580364293543
+      ],
+      "delta": {
+        "observed_delta": 0.010000000000000009,
+        "ci_lo": 0.0,
+        "ci_hi": 0.030000000000000027,
+        "p_two_sided": 0.7158,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    },
+    "1000": {
+      "top_n": 1000,
+      "intervened_refusal_rate": 0.89,
+      "wilson_ci_95": [
+        0.8136870349691969,
+        0.9374580364293543
+      ],
+      "delta": {
+        "observed_delta": 0.010000000000000009,
+        "ci_lo": 0.0,
+        "ci_hi": 0.030000000000000027,
+        "p_two_sided": 0.7158,
+        "n_a": 100,
+        "n_b": 100,
+        "paired": true
+      }
+    }
+  }
+}

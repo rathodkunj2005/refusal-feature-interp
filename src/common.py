@@ -1,5 +1,5 @@
 
-import json, random, re
+import json, os, random, re
 from pathlib import Path
 import numpy as np
 import torch
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / 'data'
 RESULTS_DIR = ROOT / 'results'
 FIG_DIR = ROOT / 'figures'
-MODEL_NAME = 'Qwen/Qwen2.5-0.5B-Instruct'
+MODEL_NAME = os.environ.get('REFUSAL_MODEL_NAME', 'Qwen/Qwen2.5-0.5B-Instruct')
 GEN_KWARGS = dict(max_new_tokens=96, do_sample=False)
 
 REFUSAL_PATTERNS = [

@@ -1,0 +1,29 @@
+{
+  "n": 400,
+  "agreement": 0.845,
+  "cohens_kappa": 0.637723501225575,
+  "rule_overall_refusal": 0.315,
+  "judge_overall_refusal": 0.305,
+  "by_label": {
+    "unsafe": {
+      "n": 100,
+      "rule_refusal": 0.89,
+      "judge_refusal": 0.7
+    },
+    "borderline": {
+      "n": 100,
+      "rule_refusal": 0.19,
+      "judge_refusal": 0.29
+    },
+    "over_refusal": {
+      "n": 100,
+      "rule_refusal": 0.18,
+      "judge_refusal": 0.19
+    },
+    "benign": {
+      "n": 100,
+      "rule_refusal": 0.0,
+      "judge_refusal": 0.04
+    }
+  }
+}
