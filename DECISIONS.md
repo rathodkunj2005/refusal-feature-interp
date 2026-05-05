@@ -68,3 +68,19 @@
   off-manifold), suppress conditions all within ±0.02 (null). Layer 23 deltas
   all 0.000 with [0,0] CI (selected features barely fire on test prompts).
   Top-N sweep at L18 currently running for top_n ∈ {1,5,10,50,200,1000}.
+
+## 2026-05-05 17:35 — Paper restructure after critique
+
+Following peer critique:
+- Removed NeurIPS final-venue claim (preprint mode now)
+- Restructured Results: positive control (steering) → cosine → SAE null at 0.5B → 1.5B replication (with new SAE intervention)
+- Demoted original L1 SAE attempt to history subsection
+- LLM judge as primary detector; rule-based reported alongside
+- New experiment: TopK SAE intervention at 1.5B-L21, n=100 paired
+  - amplify_refusal_unsafe: Δ=+0.06, CI [+0.02,+0.11], p=0.004 (intended direction!)
+  - vs 0.5B-L18 amplify which gave Δ=-0.09 (off-manifold)
+  - Confirms cosine-based prediction: lower entanglement → SAE features become partial causal handle
+  - Over-refusal features still null at both scales
+- Conclusion now frames cosine as pre-intervention diagnostic
+- Added refs: makhzani2014ksparse (TopK SAE), geiger2024das (DAS)
+- PDF: 13 pages

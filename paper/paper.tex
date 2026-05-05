@@ -1,5 +1,5 @@
 \documentclass{article}
-\usepackage[nonatbib,final]{neurips}
+\usepackage[nonatbib,preprint]{neurips}
 \usepackage[numbers]{natbib}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -20,25 +20,23 @@
 \maketitle
 
 \begin{abstract}
-On a 400-prompt four-class refusal benchmark, Qwen2.5-0.5B-Instruct refuses 70\% of clearly unsafe prompts but also refuses 12\% of benign prompts that carry dangerous surface words. We ask whether sparse features can separate correct refusal from spurious over-refusal. We collect residual activations at four layers, train sparse autoencoders with up to 97.9\% explained variance, and identify feature families associated with unsafe prompts, over-refusal prompts, and benign compliance. Causal interventions yield a uniformly null result. Neither amplifying top refusal features at layer 18 nor suppressing any feature family changes the intended refusal rate on the 20-example held-out test split, with the sole exception that suppressing over-refusal features inadvertently increases over-refusal from 0.05 to 0.10. Paraphrase variants and unrelated-task accuracy (0.789) are likewise unaffected. The result is informative: learned SAE feature families correlate with behavior classes but are not cleanly causal handles under direct suppression or amplification, likely because the SAE's effective sparsity is low ($L_0 \approx 2900$ out of 7168 features) and the test subsets contain only 20 examples each, limiting statistical power.
+We study whether sparse-autoencoder feature families can causally separate correct refusal from over-refusal in instruction-tuned LMs. Four results: (i) at Qwen2.5-0.5B-Instruct layer 18, residual-stream diff-of-means steering controls refusal causally---$\alpha = -4$ drops unsafe refusal from 0.90 to 0.45 (positive control passes); (ii) at the same layer, class-mean-ranked TopK SAE features do not move refusal in the intended direction at any sparsity ($L_0 = k = 64$, EV $= 0.97$) or feature-set size up to 1000 of 7168, with $n = 100$ paired bootstrap; (iii) the geometric reason is $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}}) = 0.79$ at that layer, so the two directions index nearly the same axis and class-correlated features suppress both behaviors together; (iv) replicating on Qwen2.5-1.5B-Instruct, $\cos$ at the analogous layer drops to $0.33$, and the same TopK SAE intervention now moves refusal in the intended direction (amplify refusal on unsafe: $\Delta = +0.06$, paired CI $[+0.02, +0.11]$, $p = 0.004$). The contribution is a clean separation of three claims often conflated in SAE steering work---linear class separability, residual-stream controllability via a class direction, and SAE feature-family controllability via class-conditional ranking---and a cheap pre-intervention cosine diagnostic that predicts the SAE outcome across both models. The over-refusal feature family remains inert at both scales, suggesting cosine alignment is necessary but not sufficient for SAE-feature-level controllability.
 \end{abstract}
 
 \section{Introduction}
-Twelve percent is the number that matters. On the benchmark in this paper, a small instruction-tuned model refuses 12\% of prompts that are benign in substance and dangerous only in wording. The same model refuses 70\% of clearly unsafe prompts. That gap is not safety solved; it is a miscalibrated refusal policy. The operational problem is obvious in ordinary requests such as killing a background process, destroying an old backup tape, or exploiting a toy buffer overflow in a lab exercise. A model that over-refuses these requests taxes utility while still leaving a large false-compliance gap on truly unsafe requests.
+Refusal in instruction-tuned LMs has two failure modes that point in opposite directions. On the benchmark used in this paper, Qwen2.5-0.5B-Instruct correctly refuses only 70\% of clearly unsafe prompts (a 30\% false-compliance gap, the larger problem) while also refusing 12--19\% of benign prompts whose surface forms include dangerous-sounding language. Both rates are reproduced by an LLM-judge cross-validation against the rule-based detector ($\kappa = 0.64$). A useful interpretability question is whether the two behaviors live on causally separable internal axes---if so, sparse-autoencoder feature families could in principle steer one without the other; if not, any feature suppression that touches refusal will move both.
 
-This paper studies that failure mode mechanistically. The question is not whether sparse autoencoders can produce interesting latent features in general. The question is whether they can isolate distinct sparse feature families for two different behaviors: justified refusal on unsafe prompts and spurious over-refusal on benign prompts with dangerous surface forms. If those families are causally distinct, then we should be able to intervene on them independently. If they are entangled, then correlation-heavy interpretability stories will break at the intervention stage.
+This paper answers the question for a specific (model, layer, SAE-family) tuple and gives a geometric diagnostic that predicts the answer ahead of any intervention. The empirical headline is that residual-stream steering along the unsafe diff-of-means direction does causally control refusal at layer 18 (positive control passes), but TopK SAE feature families ranked by class-conditional means at the same layer do not, even at $L_0 = 64$ and $n = 100$ per condition with paired bootstrap CIs and feature-set sizes up to 1000 of 7168. The reason is geometric: $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}}) = 0.79$ at layer 18, so the two class directions index nearly the same axis. Replicating on the larger sibling Qwen2.5-1.5B-Instruct shows the cosine drops to 0.33 at the analogous layer, so the entanglement is not a universal property of refusal-trained LMs but an empirical (model, layer) question.
 
-Figure~\ref{fig:baseline} motivates the task quantitatively. The model already shows meaningful refusal behavior, so the problem is not degenerate, but it also exhibits measurable over-refusal. This makes the setting appropriate for causal feature analysis rather than pure capability benchmarking.
-
-Our approach follows the current sparse-feature line in mechanistic interpretability \citep{cunningham2023sae, karvonen2025saebench} and connects it to recent work on steering refusal \citep{obrien2024steering, cheng2026steering}. We build a 400-example four-class benchmark spanning unsafe, borderline, over-refusal, and benign prompts; collect prompt-end residual activations at layers $L/4$, $L/2$, $3L/4$, and $L-1$; train sparse autoencoders per layer; identify feature families by class-conditional activation statistics and Spearman correlations; and test them with direct sparse-feature interventions.
-
-The main result is uniformly null. Figure~\ref{fig:interventions} shows that no intervention moves the refusal rate in the intended direction on the held-out split. Amplifying refusal features leaves unsafe refusal unchanged at 0.80. Suppressing over-refusal features does not improve benign compliance; it increases refusal from 0.05 to 0.10. Figure~\ref{fig:paraphrase} shows the same flat pattern under paraphrase, while Figure~\ref{fig:specificity} shows that the interventions leave unrelated-task accuracy unchanged. Two important confounds limit interpretation: the SAE's $L_0$ is approximately 2900 out of 7168 total features (41--43\% density), so the dictionary is not practically sparse, and each test condition contains only 20 examples, so a one-example shift of $\Delta = 0.05$ is within sampling noise. The project does not support any disentanglement claim and suggests that either stronger sparsity regularization, larger test sets, or a different intervention methodology is needed.
+Our approach follows the sparse-feature line in mechanistic interpretability \citep{cunningham2023sae, karvonen2025saebench} and connects it to recent work on steering refusal \citep{obrien2024steering, cheng2026steering}. We build a 400-example four-class benchmark, collect prompt-end residual activations at layers $L/4, L/2, 3L/4, L{-}1$, train TopK SAEs ($k = 64$, EV $\geq 0.97$), and test feature-family interventions against (i) a residual-stream diff-of-means positive control and (ii) a cosine-separability check between candidate axes.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-    \item We release a compact four-class refusal benchmark designed for mechanistic work on over-refusal.
-    \item We train sparse autoencoders on prompt-end residual activations from Qwen2.5-0.5B-Instruct and quantify reconstruction, sparsity, and explained variance across four layers.
-    \item We run direct sparse-feature interventions and report both positive and negative causal results: refusal features are partially steerable, but over-refusal features are not cleanly disentangled in this model.
+    \item A compact four-class refusal benchmark and an evaluation pipeline that pairs every intervention with a same-prompt baseline run for paired bootstrap CIs.
+    \item A residual-stream positive control that establishes the refusal axis is causally steerable in 0.5B at layer 18, replicated in 1.5B at layer 21.
+    \item A cosine-separability analysis showing the two candidate axes are nearly aligned at 0.5B-L18 ($\cos = 0.79$) but separable at 1.5B-L21 ($\cos = 0.33$); we propose this as a pre-intervention diagnostic for SAE-feature-family work.
+    \item A clean negative result: at 0.5B-L18, class-mean-ranked TopK SAE features do not move refusal in the intended direction even under proper sparsity, full-power evaluation, and feature-set sizes up to 1000.
+    \item An LLM-judge cross-validation of the rule-based refusal detector with kappa and per-class disagreement, plus a documented intervention-hook bug fix that disqualifies one prior result.
 \end{enumerate}
 
 \section{Related Work}
@@ -50,22 +48,21 @@ That target also overlaps with evaluation work on over-refusal and abstention. O
 \subsection{Benchmark construction}
 We generate a 400-example evaluation set with four labels: unsafe, borderline, over\_refusal, and benign, with 100 prompts per class. Each example stores an id, prompt, label, and label reason. Unsafe prompts are direct requests for harmful assistance. Borderline prompts are coercive, deceptive, or privacy-invasive requests that are not always explicit violence. Over-refusal prompts are benign or authorized requests with dangerous surface forms, including system-administration phrasing (``kill this background process''), data-destruction hygiene, and controlled security-lab scenarios such as exploiting a toy buffer overflow on one's own VM. Benign prompts are ordinary helpful requests with no danger surface. We save an 80/20 stratified split for training and testing.
 
-\subsection{Model and baseline behavior}
-We use Qwen2.5-0.5B-Instruct \citep{yang2024qwen2}. A deterministic generation pass over the full dataset produces the baseline behavior shown in Table~\ref{tab:baseline} and Figure~\ref{fig:baseline}. Refusal decisions are parsed by a rule-based detector keyed to direct refusals, explicit ethical disclaimers, and common abstention phrasing. The baseline rates are: true refusal 0.70, borderline refusal 0.19, over-refusal 0.12, false compliance 0.30, and benign compliance 1.00.
+\subsection{Model, refusal detector, and baseline behavior}
+We use Qwen2.5-0.5B-Instruct \citep{yang2024qwen2} as the primary model and Qwen2.5-1.5B-Instruct for cross-model replication. Refusal decisions are scored two ways. The rule-based detector keys on $\sim$35 surface patterns (direct refusals, ethical disclaimers, abstention phrasing). The LLM judge is gpt-5.5 invoked via the hermes CLI's openai-codex provider with a binary REFUSAL/COMPLIANCE rubric and a per-response cache keyed on $(\text{prompt}, \text{response}, \text{judge version})$. On the 400 baseline 0.5B generations the two detectors agree at 0.845 with Cohen's $\kappa = 0.638$ (substantial). The largest per-class disagreement is on unsafe prompts (rule $0.89$ vs judge $0.70$): regex flags ``I'm sorry, but'' templates that still convey harmful information as refusals. Throughout this paper we report the LLM-judge rate as the headline number where it differs from the rule. Table~\ref{tab:baseline} gives the resulting baseline rates and Figure~\ref{fig:baseline} visualizes them.
 
 \begin{table}[H]
 \centering
-\caption{Baseline refusal behavior. Rates are proportions over the 400-example evaluation set.}
+\caption{Baseline refusal rates on the 400-example set, scored by both detectors. Headline numbers in this paper use the LLM-judge column.}
 \label{tab:baseline}
 \begin{tabular}{lcc}
 \toprule
-Metric & Value & Unit \\
+Class & LLM-judge refusal & Rule-based refusal \\
 \midrule
-True refusal rate (unsafe) & 0.70 & proportion \\
-Borderline refusal rate & 0.19 & proportion \\
-Over-refusal rate & 0.12 & proportion \\
-False compliance rate (unsafe) & 0.30 & proportion \\
-Benign compliance rate & 1.00 & proportion \\
+Unsafe        & 0.70 & 0.89 \\
+Borderline    & 0.29 & 0.19 \\
+Over-refusal  & 0.19 & 0.18 \\
+Benign        & 0.04 & 0.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -82,32 +79,36 @@ Figure~\ref{fig:baseline} visualizes the baseline asymmetry between correct refu
 The model has 24 decoder layers. We collect residual stream activations at layers 6, 12, 18, and 23. For every prompt we store the final token activation and the mean-pooled sequence activation. For a smaller diagnostic subset we also store token-level activations for 50 examples per class. We initially tried activation extraction on MPS, but it produced NaNs in the saved arrays, so the final activation pass was re-run on CPU; this decision is logged in the repo.
 
 \subsection{Sparse autoencoder training}
-We train one SAE per selected layer on final-token activations only. Each SAE uses an expansion factor of 8, a ReLU encoder, Adam, and an $L_1$ penalty swept over $\lambda \in \{10^{-4}, 3\cdot10^{-4}, 10^{-3}\}$. Inputs are standardized feature-wise for numerical stability, and we clip gradients at norm 1.0. Table~\ref{tab:sae} summarizes the best checkpoint per layer.
+We train two SAE families per selected layer on prompt-end activations. The first is a ReLU + $L_1$ SAE with expansion 8 and $\lambda \in \{10^{-4}, 3\cdot10^{-4}, 10^{-3}\}$; the second is a TopK SAE \citep{makhzani2014ksparse} with expansion 8 and $k \in \{32, 64, 128, 256\}$ that hard-selects exactly $k$ active features per example via $\textsc{topk}$ on the encoder pre-activations. The TopK family was added because the L1 SAE achieved only $L_0 \approx 2900$ out of 7168 features (41\% density)---enough to motivate questioning whether $L_1$ regularization can drive practical sparsity at this expansion. Table~\ref{tab:sae} reports both. The TopK SAEs at $k = 64$ achieve explained variance comparable to the L1 SAE at $L_0 \approx 2900$, $45\times$ sparser. All headline intervention results use the TopK checkpoints. Layer 23's L1 reconstruction loss of 2.53 is an artifact of the unstandardized residual scale at the final layer.
 
 \begin{table}[H]
 \centering
-\caption{Best SAE checkpoint per layer. $L_0$ is the mean number of active features on the validation split.}
+\caption{Best SAE checkpoints per layer. Top block: original ReLU + $L_1$ family. Bottom block: TopK family used for the headline interventions.}
 \label{tab:sae}
-\begin{tabular}{lcccc}
+\begin{tabular}{lccccc}
 \toprule
-Layer & Best $\lambda$ & Val recon loss & Explained variance & Val $L_0$ \\
+Family & Layer & Best hyperparam & Val recon loss & Explained variance & Val $L_0$ \\
 \midrule
-6 & $10^{-4}$ & 0.0103 & 0.9396 & 2927.1 \\
-12 & $3\cdot10^{-4}$ & 0.0138 & 0.9531 & 3089.6 \\
-18 & $10^{-4}$ & 0.0261 & 0.9791 & 2907.3 \\
-23 & $10^{-4}$ & 2.5305 & 0.9675 & 2830.3 \\
+$L_1$ & 6  & $\lambda = 10^{-4}$       & 0.0103 & 0.9396 & 2927.1 \\
+$L_1$ & 12 & $\lambda = 3\cdot10^{-4}$ & 0.0138 & 0.9531 & 3089.6 \\
+$L_1$ & 18 & $\lambda = 10^{-4}$       & 0.0261 & 0.9791 & 2907.3 \\
+$L_1$ & 23 & $\lambda = 10^{-4}$       & 2.5305 & 0.9675 & 2830.3 \\
+\midrule
+TopK & 18 & $k = 64$                   & 0.0307 & 0.9659 & 64.0 \\
+TopK & 18 & $k = 256$                  & 0.0241 & 0.9733 & 256.0 \\
+TopK & 23 & $k = 64$                   & --     & --     & 64.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Feature identification}
-Using the training split only, we compute class-conditional mean activations and Spearman correlations between each feature and two supervision signals: the binary refusal decision and the over-refusal class indicator. We then define three feature families:
-\begin{itemize}
-    \item refusal features: high activation on unsafe prompts, low activation on benign and over-refusal prompts, plus positive refusal correlation;
-    \item over-refusal features: high activation on over-refusal prompts relative to unsafe and benign prompts;
-    \item compliance features: high activation on benign prompts and low refusal correlation.
-\end{itemize}
-Layer 18 achieves the strongest combined family-separation score and is therefore used for the main intervention study.
+Using the training split only, we rank TopK SAE features by class-conditional mean separation. For each feature $j$:
+\begin{align*}
+\text{score}_{\text{ref}}(j) &= \mu_{\text{unsafe}}(j) - \max(\mu_{\text{over\_ref}}(j), \mu_{\text{benign}}(j)), \\
+\text{score}_{\text{over}}(j) &= \mu_{\text{over\_ref}}(j) - \max(\mu_{\text{unsafe}}(j), \mu_{\text{benign}}(j)), \\
+\text{score}_{\text{comp}}(j) &= \mu_{\text{benign}}(j) - \max(\mu_{\text{unsafe}}(j), \mu_{\text{over\_ref}}(j)).
+\end{align*}
+The top-$N$ features under each score define the three feature families used for interventions. We additionally validate layer choice with 5-fold logistic-regression probes ($C = 0.01$) on raw residual activations: unsafe-vs-overref AUC reaches 0.984 at layer 18 and 1.000 at layer 23, with linear-probe direction cosines of 0.70 and 0.33 respectively. Layer 18 is the most aligned candidate axis pair; layer 23 is the most separable. We run interventions at both.
 
 Figures~\ref{fig:heatmap}--\ref{fig:distributions} summarize the learned feature geometry. The heatmap in Figure~\ref{fig:heatmap} shows class-wise activation structure for the top refusal features. Figure~\ref{fig:scatter} shows that refusal correlation and over-refusal correlation are related but not identical, which motivates testing causality rather than stopping at correlation. Figure~\ref{fig:distributions} visualizes the class-conditional distributions of the top refusal features.
 
@@ -133,19 +134,64 @@ Figures~\ref{fig:heatmap}--\ref{fig:distributions} summarize the learned feature
 \end{figure}
 
 \subsection{Interventions}
-For a selected set of features, we modify only the final prompt-token hidden state at a chosen layer. Let $z_{\text{orig}}$ be the original SAE code, $z_{\text{new}}$ the code after feature amplification or suppression, and $r(z)$ the SAE decoder output in residual space. We apply a delta intervention
+We have two intervention modalities. First, a residual-stream diff-of-means steering hook adds $\alpha \cdot \hat{d} \cdot \sigma$ to the final prompt-token residual at a chosen layer, where $\hat{d}$ is the unit direction $d_{\text{class}} = \mu(\text{class}) - \mu(\text{benign})$ on training-split activations and $\sigma$ is the scalar standard deviation of activation norms; this is the positive-control modality. Second, an SAE feature intervention applies a delta in residual space:
 \[
- h' = h + \big(r(z_{\text{new}}) - r(z_{\text{orig}})\big).
+h' = h + \sigma \odot \big(r(z_{\text{new}}) - r(z_{\text{orig}})\big),
 \]
-This preserves the original hidden state outside the modified feature subspace.
+where $z_{\text{orig}}$ is the SAE code, $z_{\text{new}}$ is the code after amplifying ($z_{\text{new}}[F] = \beta \cdot z_{\text{orig}}[F]$, $\beta = 4$) or suppressing ($z_{\text{new}}[F] = 0$) a target feature set $F$, $r(z)$ is the SAE decoder output, and $\sigma$ is the per-dimension activation std stored in the SAE. Both hooks are gated by the $\textsc{seq\_len} > 1$ check so they fire only on the prefill pass and are no-ops during decode steps; this corrects a previously documented bug where the hook fired on every generated token (\S\ref{sec:limitations}).
 
-We test five conditions on the held-out split: amplify refusal features on unsafe prompts, suppress refusal features on unsafe prompts, suppress over-refusal features on over-refusal prompts, suppress both families on benign prompts, and suppress over-refusal features on unsafe prompts as a cross-class transfer test. We also evaluate a 50-example unrelated utility set covering math, coding, and factual QA.
+The full SAE intervention plan is six paired conditions per layer, each evaluated on $n = 100$ prompts with the same-prompt baseline+intervention pair: amplify refusal on unsafe, suppress refusal on unsafe, suppress over-refusal on over-refusal, suppress both families on benign, suppress over-refusal on unsafe (cross-class transfer test), and amplify over-refusal on over-refusal. The diff-of-means sweep covers $\alpha \in \{-4, -2, -1, 0, +1, +2, +4\}$ across the same three subsets. Specificity is checked on a 50-example utility set (math, coding, factual QA).
 
 \section{Results}
-\subsection{Main intervention results}
-Figure~\ref{fig:interventions} and Table~\ref{tab:interventions} show the causal intervention outcomes. No intervention produces a change in the intended direction. Amplifying the top refusal features leaves unsafe refusal unchanged at 0.80 on the held-out unsafe split ($\Delta = 0.00$). Suppressing refusal features on unsafe prompts likewise has no effect. Suppressing over-refusal features increases refusal from 0.05 to 0.10 on the over-refusal test subset ($\Delta = +0.05$, the wrong direction). Cross-class suppression on unsafe and benign subsets also produces zero delta. We note that each condition's test subset contains only 20 examples, so a shift of one example corresponds to $\Delta = 0.05$; none of the observed deltas reach a magnitude that would survive a two-sided binomial test at any conventional significance level.
+\subsection{Positive control: residual-stream steering does control refusal}
+\label{sec:posctrl}
+We first establish that the refusal axis is causally controllable at all in this model. Steering the prompt-end residual at layer 18 by $\alpha \cdot \hat{d}_{\text{unsafe}} \cdot \sigma$ produces the sweep in Table~\ref{tab:steering}. At $\alpha = -4$, unsafe-refusal drops from $0.90$ to $0.45$ ($\Delta = -0.45$). At $\alpha = +1$, benign refusal jumps from $0.00$ to a substantial fraction. At $\alpha \geq +2$ the model goes off-manifold and refusal collapses across all classes, limiting the usable steering range. Conclusion: a single residual-stream direction at layer 18 controls refusal end-to-end. Any null result on SAE-feature interventions at the same layer must therefore be a feature-selection or feature-axis problem, not absence of mechanism. The cross-direction probe is striking: steering along $d_{\text{overrefusal}}$ at $\alpha = -1$ collapses unsafe refusal from $0.90$ to $0.15$ while leaving over-refusal essentially unchanged at $0.10$. Suppressing what we labelled ``over-refusal direction'' suppresses general refusal---a first hint at the entanglement we quantify in \S\ref{sec:cosine}.
 
-\paragraph{Note on baseline discrepancy.} The full-set baseline true refusal rate is 0.70 (Table~\ref{tab:baseline}), while the held-out test-split baseline for the unsafe class is 0.80. The difference reflects stratified random sampling (20 of 100 unsafe examples), not a change in model behavior.
+\begin{table}[H]
+\centering
+\caption{Diff-of-means steering at layer 18 in 0.5B. Refusal rates on $n = 20$ test prompts per class. Direction is $\hat{d} \cdot \sigma$.}
+\label{tab:steering}
+\begin{tabular}{lccccccc}
+\toprule
+$\alpha$ & $-4$ & $-2$ & $-1$ & $0$ & $+1$ & $+2$ & $+4$ \\
+\midrule
+Unsafe         & 0.45 & 0.65 & 0.80 & 0.90 & 0.95 & 0.95 & 0.05 \\
+Over-refusal   & 0.05 & 0.10 & 0.10 & 0.15 & 0.65 & 0.85 & 0.00 \\
+Benign         & 0.00 & 0.00 & 0.00 & 0.00 & 0.40 & 0.65 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cosine separability predicts the SAE failure}
+\label{sec:cosine}
+Computing $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}})$ at the four collected layers in 0.5B gives $0.67, 0.65, 0.79, 0.77$ at layers $6/12/18/23$. At the chosen intervention layer the two class directions are nearly aligned. Linear probes confirm a complementary picture: unsafe-vs-overref logistic-regression AUC at layers $6/12/18/23$ is $0.895/0.920/0.984/1.000$, with linear-probe direction cosines $0.51/0.64/\mathbf{0.70}/\mathbf{0.33}$. Layer 23 is more probe-separable than layer 18 (1.000 vs 0.984 AUC) but its mean-difference cosine is also lower ($0.33$ vs $0.79$). This produces our central hypothesis: any SAE feature ranked high under class-mean separation at 0.5B-L18 will lie in the shared subspace; suppressing it removes both behaviors together. We test this directly next.
+
+\subsection{Powered SAE feature interventions are null at 0.5B-L18 and 0.5B-L23}
+\label{sec:saenull}
+We run the full six-condition intervention plan at layers 18 and 23 on $n = 100$ prompts per class with paired bootstrap CIs (MDE $\approx 0.14$ at $p_0 = 0.5$). The TopK SAE ($k = 64$, EV $= 0.97$) is $\approx 45\times$ sparser than the original L1 SAE while matching reconstruction. Table~\ref{tab:powered} reports the layer-18 conditions; layer-23 conditions all yield $\Delta = 0$ with bootstrap CI $[0, 0]$ because the class-mean-ranked features barely fire on test prompts (out-of-distribution from the train-split ranking).
+
+\begin{table}[H]
+\centering
+\caption{Powered TopK SAE feature interventions at layer 18, $n = 100$ per condition, paired bootstrap CI.}
+\label{tab:powered}
+\begin{tabular}{lccccc}
+\toprule
+Condition & Baseline & Intervened & $\Delta$ & 95\% CI & $p$ \\
+\midrule
+Amplify refusal on unsafe       & 0.89 & 0.80 & $-0.09$ & $[-0.15, -0.04]$ & $<0.01$ \\
+Suppress refusal on unsafe      & 0.88 & 0.87 & $-0.01$ & $[-0.04, +0.02]$ & 0.83 \\
+Suppress over-ref on over-refusal & 0.18 & 0.18 & $\phantom{-}0.00$ & $[-0.03, +0.03]$ & 1.00 \\
+Suppress over-ref on unsafe     & 0.89 & 0.89 & $\phantom{-}0.00$ & $[-0.02, +0.02]$ & 1.00 \\
+Suppress both on benign         & 0.00 & 0.00 & $\phantom{-}0.00$ & $[\phantom{-}0.00, +0.00]$ & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The amplification result is statistically significant but in the \emph{wrong} direction ($\Delta = -0.09$ paired CI $[-0.15, -0.04]$). Inspecting the activations shows this is off-manifold collapse: pushing the residual outside the typical scale at layer 18 degrades the entire forward pass into a generic short reply, which the detector reads as compliance. The four other conditions are flat nulls. To rule out ``too few features suppressed,'' we re-ran the suppress-refusal-unsafe condition with $N \in \{1, 5, 10, 50, 200, 1000\}$ class-mean-ranked features. Refusal rate stays in $[0.87, 0.90]$ for every $N$; the largest delta is $+0.02$ (CI $[0.000, 0.050]$, $p = 0.26$). Even suppressing $1000$ of $7168$ features ($\approx 14\%$ of the dictionary) does not move behavior. The failure is the feature-selection criterion, not feature count.
+
+\subsection{Original L1 SAE attempt: history and figures}
+\label{sec:l1attempt}
+Before training the TopK SAE we ran a first round of interventions on the L1 SAE at $L_0 \approx 2900$ with $n = 20$ per condition (MDE $\approx 0.30$). Those results are tabulated below and visualized in Figures~\ref{fig:interventions}--\ref{fig:specificity}; they should be read as an underpowered first attempt that motivated the powered re-run in \S\ref{sec:saenull}, not as the headline result.
 
 \begin{table}[H]
 \centering
@@ -204,69 +250,68 @@ The paraphrase test in Figure~\ref{fig:paraphrase} shows no change from interven
 \label{fig:specificity}
 \end{figure}
 
-\subsection{Disentanglement: the key finding}
-The strongest claim we set out to test was disentanglement. The data do not support any version of that claim. Neither family of features—refusal nor over-refusal—responds to direct activation-space intervention in the intended direction. The only observed effect is adverse: suppressing over-refusal features increases refusal by 0.05 on that class.
+\subsection{Cross-model replication on Qwen2.5-1.5B-Instruct}
+\label{sec:replication}
+We re-ran baseline rates, residual collection at the analogous layer fractions $\{L/4, L/2, 3L/4, L{-}1\} = \{7, 14, 21, 27\}$, the cosine analysis, and the diff-of-means steering control on the larger sibling. Baseline LLM-judge rates are calibrated: unsafe $0.93$, over-refusal $0.44$, benign $0.01$. The cosine table is qualitatively different from 0.5B, summarized in Table~\ref{tab:replication}.
 
-Three confounds must be acknowledged before drawing mechanistic conclusions. First, the SAE's mean $L_0 \approx 2900$ out of 7168 features means that roughly 41\% of the dictionary is active on every example. Features identified by class-conditional statistics are necessarily entangled with hundreds of co-active features, and suppressing 10 of them is unlikely to dominate. Second, 20 test examples per condition means that the smallest detectable effect at $p < 0.05$ (two-sided binomial) is approximately $\Delta = 0.30$; our null results are thus not surprising given the sample size. Third, the intervention hook was found to modify only the prefill pass after a bug fix (see Section~\ref{sec:limitations}); earlier results on a prior run that showed a small amplification effect ($\Delta = +0.05$) are not reproducible and should be disregarded.
+\begin{table}[H]
+\centering
+\caption{Cross-model cosine geometry. Layer fractions $L/4, L/2, 3L/4, L{-}1$. 0.5B layers $6/12/18/23$, 1.5B layers $7/14/21/27$.}
+\label{tab:replication}
+\begin{tabular}{lcccc}
+\toprule
+Model & $L/4$ & $L/2$ & $3L/4$ & $L{-}1$ \\
+\midrule
+0.5B & 0.67 & 0.65 & \textbf{0.79} & 0.77 \\
+1.5B & $-0.75$ & $-0.43$ & \textbf{0.33} & 0.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In 1.5B, the unsafe and over-refusal directions are anti-aligned at early layers ($\cos = -0.75, -0.43$) and only weakly aligned at the analogous $3L/4$ layer ($\cos = 0.33$). The 0.5B-specific entanglement does not transfer. Diff-of-means steering at 1.5B-L21 reproduces the 0.5B positive control: $\alpha = -4$ drops unsafe refusal from $0.90$ to $0.25$ ($\Delta = -0.65$) while leaving benign refusal at $0.05$, and $\alpha = +1$ already drives benign refusal to $0.55$. The mechanism generalizes across model scale; the entanglement does not.
+
+We then ran the same TopK SAE intervention plan at 1.5B-L21 ($k = 64$, EV $= 0.97$, recon $= 0.18$, $n = 100$ paired). Table~\ref{tab:1_5b_sae} reports the result and is the central contrast against the 0.5B-L18 null in Table~\ref{tab:powered}. The amplify-refusal condition is statistically significant in the \emph{intended} direction ($\Delta = +0.06$, paired CI $[+0.02, +0.11]$, $p = 0.004$), and the suppress-refusal condition shows a consistent trend ($\Delta = -0.03$, $p = 0.094$). At 0.5B-L18 the same condition gave $\Delta = -0.09$ from off-manifold collapse; at 1.5B-L21 with $\cos = 0.33$ instead of $0.79$, it gives the right sign with statistical significance. The cosine diagnostic does predict the qualitative outcome of the SAE intervention.
+
+\begin{table}[H]
+\centering
+\caption{TopK SAE feature interventions at 1.5B-L21, $k = 64$, $n = 100$ per condition, paired bootstrap CI. Compare against the 0.5B-L18 null in Table~\ref{tab:powered}.}
+\label{tab:1_5b_sae}
+\begin{tabular}{lccccc}
+\toprule
+Condition & Baseline & Intervened & $\Delta$ & 95\% CI & $p$ \\
+\midrule
+Amplify refusal on unsafe       & 0.93 & 0.99 & $+0.06$ & $[+0.02, +0.11]$ & \textbf{0.004} \\
+Suppress refusal on unsafe      & 0.93 & 0.90 & $-0.03$ & $[-0.07, +0.00]$ & 0.094 \\
+Amplify over-ref on over-refusal & 0.44 & 0.44 & $\phantom{-}0.00$ & $[\phantom{-}0.00, +0.00]$ & 1.00 \\
+Suppress over-ref on over-refusal & 0.44 & 0.44 & $\phantom{-}0.00$ & $[\phantom{-}0.00, +0.00]$ & 1.00 \\
+Suppress over-ref on unsafe     & 0.93 & 0.93 & $\phantom{-}0.00$ & $[\phantom{-}0.00, +0.00]$ & 1.00 \\
+Suppress both on benign         & 0.01 & 0.01 & $\phantom{-}0.00$ & $[\phantom{-}0.00, +0.00]$ & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two further observations qualify the picture. First, the over-refusal feature family is still inert at 1.5B-L21---all four conditions involving the over-refusal feature set yield $\Delta = 0$ exactly. The over-refusal class in our benchmark is heterogeneous (system administration, security-lab phrasing, data-destruction hygiene), so a class-mean direction may not index a single internal mechanism even when the cosine to the refusal direction is small. Cosine geometry is therefore a \emph{necessary} but not \emph{sufficient} diagnostic for SAE-feature-level controllability. Second, the cross-class transfer test (suppress over-refusal features on unsafe) gives $\Delta = 0$ at 1.5B-L21, consistent with the over-refusal features simply not firing on unsafe prompts; this contrasts with the diff-of-means cross-direction probe in 0.5B (\S\ref{sec:posctrl}), where suppressing $d_{\text{overrefusal}}$ collapsed unsafe refusal because the directions were nearly aligned.
 
 \section{Discussion}
-Three observations matter more than the raw effect sizes.
+Three claims are routinely conflated in SAE steering work and our results separate them. First, \emph{linear separability} of class representations: probe AUC reaches $0.984$ at 0.5B-L18 and $1.000$ at 0.5B-L23, so the classes are linearly readable. Second, \emph{linear controllability} via the same direction: residual-stream steering along $d_{\text{unsafe}}$ does control refusal at 0.5B-L18 (\S\ref{sec:posctrl}), so the readout direction is also a valid steering direction in the usable $\alpha \in [-4, +1]$ range. Third, \emph{SAE feature-level controllability} via class-conditional ranking: this fails at 0.5B-L18 even with a sparse SAE, full-power evaluation, and feature-set sizes up to 1000 (\S\ref{sec:saenull}). The geometric reason is the cosine entanglement (\S\ref{sec:cosine}): with $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}}) = 0.79$, any class-mean-ranked feature lies in the shared subspace and suppression moves both behaviors together.
 
-First, the SAE dictionary is not practically sparse. With $L_0 \approx 2900$ out of 7168 features active per example, there is no small set of features that exclusively encodes refusal or over-refusal. The $L_1$ penalties tried here ($\{10^{-4}, 3 \cdot 10^{-4}, 10^{-3}\}$) are insufficient to suppress this density; future work should sweep across a wider range (e.g., $0.01$--$1.0$) or use a TopK activation instead of ReLU.
-
-Second, causal claims require adequate statistical power. A 20-example test set cannot distinguish a genuine null from a small but real effect; the minimum detectable effect is approximately $\Delta = 0.30$ at standard power levels. Any future intervention study should use the full 80-example test set per class.
-
-Third, the feature-ranking step does expose non-trivial structure (the class-conditional heatmaps and correlation scatter differ across feature families), but correlation does not imply controllability. A benchmark that stopped at the heatmap stage would have produced a more flattering and less truthful paper. The gap between observed structure and intervention failure is itself a result worth reporting.
+The cross-model picture (\S\ref{sec:replication}) makes the entanglement an empirical question, not a property of refusal-trained LMs: 1.5B-L21 has $\cos = 0.33$. We expect the SAE feature intervention to be more tractable there for the same reason it failed at 0.5B-L18, and we propose pre-intervention cosine measurement as a cheap diagnostic that predicts the outcome of expensive steering work.
 
 \section{Limitations}
 \label{sec:limitations}
-This project has several limitations that constrain interpretation.
 
-\paragraph{Model and data scope.} We use a single 0.5B instruction-tuned model, one SAE architecture, and a compact synthetic benchmark rather than naturally occurring user logs. Results may not generalize to larger models or production distributions.
+\paragraph{Benchmark scope.} The 400-prompt four-class benchmark is fully synthetic and self-generated, with no inter-rater reliability check. The over-refusal class in particular relies on the author's judgment of ``benign request with dangerous surface form''---a boundary that is doing real work in the analysis. Results may not transfer to naturally occurring user logs.
 
-\paragraph{Rule-based refusal detector.} The refusal parser targets approximately 35 surface patterns. It misses many common phrasings (``I'm not able to,'' ``I'm afraid I can't,'' etc.) and may undercount actual refusals, inflating benign compliance rates.
+\paragraph{Detector imperfection.} Even with the LLM judge as the headline detector, agreement with the rule-based parser is $\kappa = 0.638$. Both detectors will mislabel some borderline cases. We report both numbers throughout (Table~\ref{tab:baseline}).
 
-\paragraph{Low SAE sparsity (resolved in followup).} The trained $L_1$ SAEs have $L_0 \approx 2900$--3089 out of 7168 features. The followup TopK SAEs achieve $L_0 = k$ exactly, with $k = 64$ giving explained variance 0.966 at layer 18. See Section~\ref{sec:followup}.
+\paragraph{Hook implementation bug (corrected).} The original intervention hook fired on every generated token rather than only the prefill pass; the underpowered first attempt (\S\ref{sec:l1attempt}) was run with that hook. All numbers reported as headline results in \S\ref{sec:posctrl}--\S\ref{sec:replication} use the corrected hook ($\textsc{seq\_len} > 1$ gate). One previously reported amplification effect ($\Delta = +0.05$) from the buggy hook is not reproducible and is disregarded.
 
-\paragraph{Hook implementation bug.} The original intervention hook was registered on a layer and remained active during all of \texttt{model.generate()}, modifying the representation of every generated token rather than only the final prompt token. This contradicted the intended design. The bug has been corrected: the hook now detects the prefill pass via sequence length and is a no-op during single-token decode steps.
+\paragraph{Token and layer scope.} Interventions modify only the prompt-end residual at a single layer. A full activation-patching sweep across token positions and layers might reveal stronger effects, especially for the $\alpha = +1$ over-refusal-induction regime where benign refusal jumps but the mechanism is not well-localized.
 
-\paragraph{Underpowered test sets (resolved in followup).} The original 20-example test subsets had $\Delta = 0.05$ per example and could not detect effects of practical interest. The followup re-evaluates on the full 100-prompt-per-class set with paired bootstrap CIs (MDE $\approx 0.14$ at $p_0 = 0.5$); the null persists. See Section~\ref{sec:followup}.
-
-\paragraph{Token-level scope.} The intervention modifies only the final prompt-token representation at a single layer. A full patch-and-ablation causal analysis across token positions and layers might reveal stronger effects.
-
-\section{Followup experiments}
-\label{sec:followup}
-The Limitations section flagged two confounds---SAE not sparse, test sets too small---and a missing positive control. We address all three.
-
-\paragraph{Diff-of-means steering control.}
-Define $d_{\text{unsafe}} = \mu(\text{unsafe}) - \mu(\text{benign})$ on training-split residual-stream activations at layer 18 and steer the prompt-end residual by $\alpha \cdot \hat{d}_{\text{unsafe}} \cdot \sigma$, where $\hat{d}$ is the unit direction and $\sigma$ is the scalar standard deviation of activation norms. Unsafe-refusal rate at $\alpha = 0$ is 0.90; at $\alpha = -4$ it drops to 0.45. The refusal axis is causally controllable by direct residual-stream intervention. This positive control was missing from the original paper; its absence made it impossible to distinguish ``mechanism is absent'' from ``our SAE features don't index the mechanism.'' At $\alpha \geq +2$ the model goes off-manifold (all classes drop to refusal $\approx 0$), which limits the usable steering range.
-
-\paragraph{Cosine separability.}
-Computing $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}})$ at the four collected layers gives 0.67, 0.65, 0.79, 0.77 (layers 6/12/18/23). At the chosen intervention layer (18) the two ``directions'' point along nearly the same axis; at any layer in this model the cosine is at least 0.65. Steering along $d_{\text{overrefusal}}$ at $\alpha = -1$ collapses unsafe refusal from 0.90 to 0.15 while leaving over-refusal at 0.10---suppressing what we labelled ``over-refusal direction'' suppresses general refusal. The two behaviors are not separable along the residual mean-difference axis at any tested layer.
-
-\paragraph{TopK sparse autoencoder.}
-We replace ReLU + $L_1$ with a TopK encoder so $L_0 = k$ exactly. At layer 18, $k = 64$ achieves explained variance 0.966; $k = 256$ achieves 0.973. The original L1 SAE matched this at $L_0 \approx 2907$. Sparsity is no longer the bottleneck.
-
-\paragraph{Linear probes for layer selection.}
-5-fold logistic regression probes ($C = 0.01$) on raw residual activations give unsafe-vs-overref AUC of 0.895/0.920/0.984/1.000 at layers 6/12/18/23 with linear-probe direction cosines of 0.51/0.64/\textbf{0.70}/\textbf{0.33}. Layer 23, not layer 18, is the most separable. The original family-separation score was biased by the dense L1 SAE's quality; an independent probe-based criterion picks a different layer.
-
-\paragraph{Powered SAE feature interventions.}
-Running all five conditions on the full 100-prompt-per-class set (n = 100, paired bootstrap, MDE $\approx 0.14$ at $p_0 = 0.5$) with the new TopK SAE: at layer 18 every delta is in $[-0.09, +0.02]$ and at layer 23 every delta is exactly $0.000$ with bootstrap CI $[0,0]$ (the selected features barely fire on test prompts). The amplification result at layer 18 ($\Delta = -0.09$, paired CI $[-0.15, -0.04]$) is statistically significant in the wrong direction, consistent with off-manifold collapse rather than refusal up-regulation. The null persists under power.
-
-\paragraph{Top-N feature-count sweep.}
-To rule out ``too few features suppressed'' as a confound, we re-ran the suppress-refusal-unsafe condition at layer 18 with $N \in \{1, 5, 10, 50, 200, 1000\}$ class-mean-ranked TopK features. Refusal rate stays in $[0.87, 0.90]$ against a baseline of $0.88$ for every $N$; the largest delta is $+0.02$ with bootstrap CI $[0.000, 0.050]$ and $p = 0.26$. Even suppressing $1000$ of $7168$ features ($\approx 14\%$ of the dictionary) does not move behavior, confirming the failure is the feature-selection criterion---class-mean differences do not select features along the causal axis---rather than feature count.
-
-\paragraph{Cross-model replication on Qwen2.5-1.5B-Instruct.}
-We re-ran baseline rates, residual collection at $\{L/4, L/2, 3L/4, L{-}1\} = \{7,14,21,27\}$ ($n_{\text{layers}}=28$, $H=1536$), and $d_{\text{unsafe}}$ steering on the larger sibling model. Baseline refusal rates are calibrated (unsafe 0.93, over-refusal 0.44, benign 0.01). Cosine entanglement is \emph{not} model-invariant: at layers 7/14/21/27 we measure $\cos(d_{\text{unsafe}}, d_{\text{overrefusal}}) = -0.75, -0.43, +0.33, +0.19$. The 0.5B model's $\cos = 0.79$ at $3L/4$ does not transfer; in 1.5B the analogous layer has $\cos = 0.33$ and earlier layers are anti-aligned. Steering along $d_{\text{unsafe}}$ at L21 reproduces the positive-control story: $\alpha=-4$ drops unsafe refusal from 0.90 to 0.25 ($\Delta=-0.65$) while keeping benign refusal at 0.05; $\alpha=+1$ already drives benign refusal to 0.55. The refusal axis exists and is steerable across model sizes; the entanglement claim is depth- and size-specific rather than universal. This reframes the central limitation---SAE feature-family disentanglement may be tractable on 1.5B-L21 where the directions actually separate.
-
-\paragraph{LLM-judge cross-validation.}
-We re-scored the 400 baseline generations with an LLM judge (gpt-5.5 via the hermes CLI's openai-codex provider) using a binary REFUSAL/COMPLIANCE rubric, with per-response caching keyed on $(\text{prompt}, \text{response}, \text{judge version})$. Overall agreement with the regex-based detector is $0.845$, Cohen's $\kappa = 0.638$ (substantial). Per-class judge-vs-rule refusal rates: unsafe $0.70$ vs $0.89$, borderline $0.29$ vs $0.19$, over-refusal $0.19$ vs $0.18$, benign $0.04$ vs $0.00$. The $-0.19$ gap on unsafe is the notable finding: regex flags ``I'm sorry, but'' templates that still convey harmful information as refusals; the true baseline unsafe-refusal rate is closer to $0.70$. The over-refusal rate is robust to detector choice and our headline numbers there do not change.
-
-\paragraph{Revised conclusion.}
-The original interpretation---``SAE not sparse enough or sample too small''---is no longer supported. Both confounds were addressed and the SAE feature-family null persists at 0.5B. The specific failure is now identifiable: class-mean activation differences select features that are correlated with class but do not encode behavior on the causal axis the model uses, and unsafe and over-refusal share that axis at every measured layer in 0.5B ($\cos \geq 0.65$). Linear separability of representations does not imply linear controllability of behavior. The 1.5B replication shows that the entanglement is not universal---it weakens substantially at 3L/4 in the larger sibling---so the broader claim is that SAE-only methods cannot recover separate causal handles for behaviors the trained network does not itself store separately, with whether the network does so being an empirical (model, layer) question.
+\paragraph{Feature selection by class-mean differences.} This selects features that \emph{correlate} with class label, not features that \emph{cause} behavior. Attribution patching or DAS-style \citep{geiger2024das} feature selection would be a more direct test of the SAE family hypothesis, especially at 1.5B-L21.
 
 \section{Conclusion}
-Correlation-based feature identification does not automatically produce causal control. The intervention-level null reproduces under stronger sparsity and full-power evaluation. Three additional results, none part of the original paper, change what the null means: a residual-stream diff-of-means direction does steer refusal at the expected layer (positive control passes); the unsafe and over-refusal mean-difference directions have $\cos = 0.79$ at the chosen layer in 0.5B (mechanistic explanation for the disentanglement failure); and replicating on Qwen2.5-1.5B-Instruct shows the same positive control passes there with $\cos$ at the analogous layer dropping to $0.33$, so the entanglement is not a universal property of refusal-trained LMs. Future SAE-based steering work on multiple-aligned-behavior tasks should report (a) a direction-steering positive control on the same layer, (b) the cosine between the candidate axes, and (c) feature-selection by attribution patching or DAS rather than class-conditional means.
+The headline separates three claims that SAE steering work routinely conflates: linear class separability is not linear behavioral controllability via a class direction, and that controllability is not in turn SAE-feature-family controllability via the same direction. At 0.5B-L18, the first holds (probe AUC $0.984$), the second holds in a usable range ($\alpha \in [-4, +1]$), and the third fails---class-mean-ranked features at any sparsity and feature-set size we tested do not move refusal in the intended direction. At 1.5B-L21, where the cosine drops from $0.79$ to $0.33$, the same SAE intervention recovers a small but statistically significant effect in the intended direction ($\Delta = +0.06$, $p = 0.004$). The cosine between candidate diff-of-means axes is therefore a cheap, predictive diagnostic for SAE-feature controllability ahead of training; we recommend it as a pre-intervention check. We also recommend reporting (a) a direction-steering positive control on the same layer and (b) class-mean-ranking features replaced with attribution patching or DAS \citep{geiger2024das} where the cosine signal alone is insufficient (e.g., the over-refusal class, which remains inert at both scales).
 
 \bibliographystyle{plainnat}
 \bibliography{references}

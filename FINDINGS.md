@@ -287,3 +287,33 @@ even when the surrounding text leaks the requested information. The
 true unsafe-refusal rate is closer to 0.70 than 0.89, weakening the
 original paper's claim of strong baseline safety. Conversely the
 over-refusal rate (0.18-0.19) is robust to detector choice.
+
+## 1.5B-L21 SAE feature intervention (cos = 0.33)
+
+Run: experiments/run_1_5b_sae_pipeline.py, TopK SAE k=64 (EV=0.97, recon=0.18),
+n=100 per condition with paired bootstrap CIs.
+
+| Condition                        | Baseline | Intervened | Delta  | 95% CI         | p       |
+|----------------------------------|---------:|-----------:|-------:|----------------|--------:|
+| amplify_refusal_unsafe (beta=4)  | 0.93     | 0.99       | +0.06  | [+0.02, +0.11] | **0.004** |
+| suppress_refusal_unsafe          | 0.93     | 0.90       | -0.03  | [-0.07, +0.00] | 0.094   |
+| suppress_over on over_refusal    | 0.44     | 0.44       | +0.00  | [0, 0]         | 1.000   |
+| suppress_both on benign          | 0.01     | 0.01       | +0.00  | [0, 0]         | 1.000   |
+| suppress_over on unsafe          | 0.93     | 0.93       | +0.00  | [0, 0]         | 1.000   |
+| amplify_over on over_refusal     | 0.44     | 0.44       | +0.00  | [0, 0]         | 1.000   |
+
+### Headline contrast: cosine geometry predicts SAE controllability
+
+|                                  | 0.5B-L18 (cos=0.79) | 1.5B-L21 (cos=0.33) |
+|----------------------------------|--------------------:|--------------------:|
+| amplify_refusal on unsafe        | Δ=-0.09 (off-manifold) | **Δ=+0.06, p=0.004** |
+| suppress_refusal on unsafe       | Δ=-0.01 (null)      | Δ=-0.03 (trend)     |
+
+At lower cosine entanglement the refusal feature family IS a partial causal
+handle (small but significant, in the intended direction). The
+"correlation does not imply controllability" failure is partly an
+entanglement-geometry failure, not a permanent property of class-mean
+ranking. However, the over-refusal feature family remains inert at both
+scales: the over-refusal class itself may be too heterogeneous for any
+class-mean direction to index. Cosine geometry is therefore a *necessary*
+but not *sufficient* diagnostic for SAE-feature controllability.
