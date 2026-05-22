@@ -71,7 +71,7 @@ If you use this repo, cite:
   author       = {Kunj Rathod},
   year         = {2026},
   note         = {Mechanistic interpretability project repository},
-  howpublished = {\url{https://github.com/rathodkunj2005/repo}}
+  howpublished = {\url{https://github.com/rathodkunj2005/refusal-feature-interp}}
 }
 ```
 
