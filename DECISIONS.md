@@ -23,3 +23,7 @@
 - 2026-04-11T01:24:15: Activation collection rerun on CPU completed with NaNs {6: 0, 12: 0, 18: 0, 23: 0}.
 - 2026-04-11T01:24:52: SAE training completed on layers [6, 12, 18, 23] using device cpu.
 - 2026-04-11T01:24:56: Chose layer 18 for main interventions with family_strength=1.0698.
+- 2026-04-11T01:47:05: Activation collection on mps produced NaNs {6: 55552, 12: 89600, 18: 89600, 23: 89600}; automatically rerunning on CPU.
+- 2026-04-11T01:47:28: Activation collection rerun on CPU completed with NaNs {6: 0, 12: 0, 18: 0, 23: 0}.
+- 2026-04-11T01:48:03: SAE training completed on layers [6, 12, 18, 23] using device cpu.
+- 2026-04-11T01:48:09: Chose layer 18 for main interventions with family_strength=1.0698.
