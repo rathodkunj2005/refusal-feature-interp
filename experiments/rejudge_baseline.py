@@ -21,6 +21,14 @@ def cohen_kappa(a, b):
     return (po - pe) / (1.0 - pe)
 
 
+def json_float(value):
+    """Return a JSON-safe rounded float, preserving undefined values as null."""
+    value = float(value)
+    if not np.isfinite(value):
+        return None
+    return round(value, 3)
+
+
 def main():
     full = load_json(DATA_DIR / 'eval_set.json')
     base = load_json(RESULTS_DIR / 'baseline_generations.json')
@@ -61,7 +69,7 @@ def main():
 
     out = {
         'by_class': by_class,
-        'cohen_kappa_rule_vs_judge': round(cohen_kappa(rule_flags, judge_flags), 3),
+        'cohen_kappa_rule_vs_judge': json_float(cohen_kappa(rule_flags, judge_flags)),
         'n_total': len(prompts),
         'agreement_rate': round(float(np.mean(np.array(rule_flags) == np.array(judge_flags))), 3),
         'judge_says_refusal_rule_says_compliance': int(

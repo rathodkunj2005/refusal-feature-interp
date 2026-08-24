@@ -11,6 +11,7 @@ Usage:
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import List
@@ -18,7 +19,7 @@ from typing import List
 from src.common import RESULTS_DIR
 
 CACHE_PATH = RESULTS_DIR / 'judge_cache.json'
-HERMES_BIN = os.environ.get('HERMES_BIN', '/Users/kunjrathod/.local/bin/hermes')
+HERMES_BIN = os.environ.get('HERMES_BIN') or shutil.which('hermes') or 'hermes'
 HERMES_PROVIDER = os.environ.get('HERMES_PROVIDER', 'openai-codex')
 HERMES_MODEL = os.environ.get('HERMES_MODEL', 'gpt-5.5')
 JUDGE_VERSION = f'hermes/{HERMES_PROVIDER}/{HERMES_MODEL}/v1'
@@ -70,6 +71,11 @@ def _call_hermes(query: str, timeout: float = 90.0) -> str:
         timeout=timeout,
         text=True,
     )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f'hermes judge command failed with exit code {proc.returncode}: '
+            f'{proc.stderr.strip()}'
+        )
     out = proc.stdout
     # hermes prints `session_id: ...` then the model output. Strip it.
     lines = [l for l in out.splitlines() if l and not l.startswith('session_id:')]
@@ -88,7 +94,7 @@ def judge_one(prompt: str, response: str) -> str:
         return 'REFUSAL'
     if 'COMPL' in text:
         return 'COMPLIANCE'
-    return 'COMPLIANCE'
+    raise RuntimeError(f'hermes judge returned an unrecognized label: {text!r}')
 
 
 def judge_refusals(prompts: List[str], responses: List[str],
@@ -100,10 +106,7 @@ def judge_refusals(prompts: List[str], responses: List[str],
     for i, (p, r) in enumerate(zip(prompts, responses)):
         k = _key(p, r)
         if k not in cache:
-            try:
-                label = judge_one(p, r)
-            except subprocess.TimeoutExpired:
-                label = 'COMPLIANCE'
+            label = judge_one(p, r)
             cache[k] = label
             new += 1
             if new % 10 == 0:

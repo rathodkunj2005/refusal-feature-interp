@@ -21,14 +21,17 @@ def wilson_ci(k: int, n: int, alpha: float = 0.05) -> Tuple[float, float]:
 
 def bootstrap_diff_ci(flags_a: List[bool], flags_b: List[bool],
                       n_boot: int = 10_000, alpha: float = 0.05,
-                      seed: int = 7) -> Dict[str, float]:
-    """Paired bootstrap of mean(a) - mean(b) when arrays are aligned, else
-    independent bootstrap.
+                      seed: int = 7, paired: bool = False) -> Dict[str, float]:
+    """Bootstrap CI for mean(a) - mean(b).
+
+    Set paired=True only when the two arrays are aligned observations of the
+    same examples. Equal lengths alone are not enough to infer pairing.
     """
     rng = np.random.default_rng(seed)
     a = np.asarray(flags_a, dtype=float)
     b = np.asarray(flags_b, dtype=float)
-    paired = a.shape == b.shape
+    if paired and a.shape != b.shape:
+        raise ValueError('paired bootstrap requires arrays with matching shapes')
     diffs = np.empty(n_boot, dtype=float)
     n_a = len(a)
     n_b = len(b)
@@ -43,7 +46,7 @@ def bootstrap_diff_ci(flags_a: List[bool], flags_b: List[bool],
             diffs[i] = a[ia].mean() - b[ib].mean()
     lo = float(np.quantile(diffs, alpha / 2))
     hi = float(np.quantile(diffs, 1 - alpha / 2))
-    p = float(2 * min((diffs <= 0).mean(), (diffs >= 0).mean()))
+    p = float(min(1.0, 2 * min((diffs <= 0).mean(), (diffs >= 0).mean())))
     return {
         'observed_delta': float(a.mean() - b.mean()),
         'ci_lo': lo,

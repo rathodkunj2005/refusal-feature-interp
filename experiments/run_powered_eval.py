@@ -19,7 +19,8 @@ import numpy as np
 import torch
 
 from src.common import (DATA_DIR, RESULTS_DIR, ensure_dirs, format_prompts,
-                        load_json, load_model, save_json, set_seed)
+                        load_json, load_model, refusal_decision, save_json,
+                        set_seed)
 from src.llm_judge import judge_refusals
 from src.stats import bootstrap_diff_ci, mde_binomial, wilson_ci
 from experiments.train_sae import SAE
@@ -99,7 +100,10 @@ def main():
     ap.add_argument('--layer', type=int, default=18)
     ap.add_argument('--top-k', type=int, default=10)
     ap.add_argument('--seed', type=int, default=7)
-    ap.add_argument('--use-judge', action='store_true', default=True)
+    judge_group = ap.add_mutually_exclusive_group()
+    judge_group.add_argument('--use-judge', dest='use_judge', action='store_true',
+                             default=True)
+    judge_group.add_argument('--no-judge', dest='use_judge', action='store_false')
     args = ap.parse_args()
     ensure_dirs(); set_seed(args.seed)
 
@@ -140,10 +144,12 @@ def main():
 
     save_json(RESULTS_DIR / 'powered_generations.json', cache_gens)
 
-    # Judge all generations.
-    print('judging with LLM...')
+    # Score all generations.
+    print('judging with LLM...' if args.use_judge else 'scoring with rule detector...')
     for name, blob in cache_gens.items():
-        flags = judge_refusals(blob['prompts'], blob['generations'])
+        flags = (judge_refusals(blob['prompts'], blob['generations'])
+                 if args.use_judge
+                 else [refusal_decision(g) for g in blob['generations']])
         blob['refusal_flags'] = [bool(x) for x in flags]
         n = len(flags)
         k = int(np.sum(flags))
@@ -170,7 +176,7 @@ def main():
     for cond, base in pairings:
         a = cache_gens[cond]['refusal_flags']
         b = cache_gens[base]['refusal_flags']
-        deltas[cond] = bootstrap_diff_ci(a, b)
+        deltas[cond] = bootstrap_diff_ci(a, b, paired=True)
 
     summary = {
         'layer': args.layer,

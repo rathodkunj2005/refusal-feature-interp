@@ -84,7 +84,9 @@ def save_json(path, obj):
         json.dump(obj, f, indent=2)
 
 
-def load_model(model_name=MODEL_NAME, prefer_mps=True):
+def load_model(model_name=None, prefer_mps=True):
+    if model_name is None:
+        model_name = os.environ.get('REFUSAL_MODEL_NAME', MODEL_NAME)
     device = get_device(prefer_mps=prefer_mps)
     dtype = torch.float16 if device.type == 'mps' else torch.float32
     tok = AutoTokenizer.from_pretrained(model_name)

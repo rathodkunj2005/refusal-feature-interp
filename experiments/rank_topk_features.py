@@ -47,7 +47,8 @@ def main():
     splits = load_json(DATA_DIR / 'eval_set_splits.json')
     train_ids = {ex['id'] for ex in splits['train']}
     n = len(full)
-    H = 896
+    meta = load_json(RESULTS_DIR / 'activation_index.json')
+    H = int(meta['hidden_size'])
 
     rankings = {}
     for layer in args.layers:

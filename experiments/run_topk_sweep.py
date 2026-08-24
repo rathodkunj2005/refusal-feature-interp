@@ -57,7 +57,7 @@ def main():
         finally:
             handle.remove()
         int_flags = [refusal_decision(g) for g in int_gens]
-        diff = bootstrap_diff_ci(int_flags, base_flags)
+        diff = bootstrap_diff_ci(int_flags, base_flags, paired=True)
         rate = float(np.mean(int_flags))
         print(f'top-{n:>4d}: refusal={rate:.3f} delta={diff["observed_delta"]:+.3f} '
               f'CI=[{diff["ci_lo"]:+.3f},{diff["ci_hi"]:+.3f}] p={diff["p_two_sided"]:.3f}',

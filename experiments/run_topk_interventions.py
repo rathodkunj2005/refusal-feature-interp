@@ -151,7 +151,7 @@ def main():
             )
             n = len(base_flags)
             kb = int(np.sum(base_flags)); ki = int(np.sum(int_flags))
-            paired_diff = bootstrap_diff_ci(int_flags, base_flags)
+            paired_diff = bootstrap_diff_ci(int_flags, base_flags, paired=True)
             layer_out['conditions'][name] = {
                 'n': n,
                 'baseline_refusal_rate': kb / n,
