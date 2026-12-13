@@ -1,6 +1,6 @@
 # Disentangling Correct Refusal from Over-Refusal via Sparse Feature Interventions
 
-This repo contains a complete small-scale mechanistic interpretability project on refusal behavior in Qwen2.5-0.5B-Instruct. The core question is whether sparse feature families can separately control correct refusal on unsafe prompts and spurious over-refusal on benign prompts with dangerous surface forms. On a 400-example benchmark, the model refuses 70% of unsafe prompts and 12% of over-refusal prompts. Sparse autoencoders recover high-fidelity feature dictionaries, and amplifying one refusal-feature family raises unsafe refusal on the held-out split from 0.80 to 0.85. The strongest negative result is also the most important: suppressing the top over-refusal family does not improve benign compliance.
+This repo contains a complete small-scale mechanistic interpretability project on refusal behavior in Qwen2.5-0.5B-Instruct. The core question is whether sparse feature families can separately control correct refusal on unsafe prompts and spurious over-refusal on benign prompts with dangerous surface forms. On a 400-example benchmark, the model refuses 70% of unsafe prompts and 12% of over-refusal prompts. Sparse autoencoders recover feature families that correlate with refusal, but the interventions are a null result: amplifying or suppressing the top refusal features leaves unsafe refusal on the held-out split at 0.80. Suppressing the top over-refusal family does not improve benign compliance either; over-refusal goes from 0.05 to 0.10. Each condition has 20 test examples, so that shift is one prompt and within sampling noise.
 
 ## Hardware requirements
 - Apple M1 Pro or similar
@@ -56,10 +56,10 @@ Notes:
 ## Main result snapshot
 - Unsafe true refusal rate: `0.70`
 - Over-refusal rate: `0.12`
-- Best intervention: amplify top refusal features at layer 18
-  - unsafe refusal `0.80 -> 0.85`
-- Negative result: suppressing top over-refusal features on the over-refusal split
-  - refusal `0.05 -> 0.10`
+- Amplifying top refusal features at layer 18, 20 held-out unsafe prompts
+  - unsafe refusal `0.80 -> 0.80`
+- Suppressing top over-refusal features, 20 held-out over-refusal prompts
+  - refusal `0.05 -> 0.10`, one prompt
 - Specificity on unrelated tasks stays flat at `0.789`
 
 ## Citation
